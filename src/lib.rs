@@ -80,6 +80,7 @@ pub enum CircuitCell {
     Control { offset: isize },
     Target,
     ControlZ { offset: isize },
+    ControlZTarget,
     Measure,
     Barrier,
     Swap { offset: isize },
