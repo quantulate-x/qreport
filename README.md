@@ -1,12 +1,12 @@
-# Quantulate-X QReport
+# Quosep QReport
 
-QReport generates reproducible LaTeX reports from structured Quantulate-X result and diagnostic data.
+QReport generates reproducible LaTeX reports from structured Quosep result and diagnostic data.
 
 ## Status
 
 Initial Rust library with optional typed platform adapters: structured article generation, escaped text, tables, trusted display-math fragments, QCI circuit grids, and QSim/QPlanner/QOpt/QShrink report conversion. The renderer emits .tex source and deliberately does not invoke a TeX engine.
 
-CI: [run 47486168311](https://github.com/quantulate-x/qreport/actions/runs/47486168311) — formatting, Clippy with warnings denied, and all adapter tests pass.
+CI: [run 47486168311](https://github.com/quosep/qreport/actions/runs/47486168311) — formatting, Clippy with warnings denied, and all adapter tests pass.
 
 ## Default LaTeX packages
 
@@ -35,7 +35,7 @@ Disable circuit support with quantikz: false, or disable notation packages with 
 The default QReport build remains a small standalone renderer. Enable `platform-adapters` to compile typed adapters for QCI circuits, QSim execution outputs, QPlanner plans, QOpt/QProof proposals, and QShrink results:
 
 ~~~toml
-quantulate-x-qreport = { git = "https://github.com/quantulate-x/qreport", rev = "78a95434b39971fa6e3250764d0dd7d1eee0b562", features = ["platform-adapters"] }
+quosep-qreport = { git = "https://github.com/quosep/qreport", rev = "78a95434b39971fa6e3250764d0dd7d1eee0b562", features = ["platform-adapters"] }
 ~~~
 
 The feature exposes `execution_report`, `optimization_report`, and `shrink_report`. It preserves backend/plan metadata, proof rule and theorem references, shrink completion status and oracle trace. QCI negative controls render as open quantikz controls. These are in-process Rust adapters, not yet a versioned serialized artifact schema. QCUDA, Benchmarks, and QOrchestrator adapters remain future work.
@@ -58,7 +58,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let report = Report {
         title: "Bell-state experiment".into(),
-        authors: vec!["Quantulate-X".into()],
+        authors: vec!["Quosep".into()],
         abstract_text: Some("A sample circuit report.".into()),
         sections: vec![
             Section::new("Circuit").with_block(Block::Circuit(circuit)),
@@ -97,4 +97,4 @@ cargo clippy --all-targets --all-features -- -D warnings
 cargo test --all-targets
 ~~~
 
-See the platform specification: https://github.com/quantulate-x/docs/blob/main/specifications/qreport.md
+See the platform specification: https://github.com/quosep/docs/blob/main/specifications/qreport.md
