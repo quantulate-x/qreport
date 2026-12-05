@@ -6,7 +6,9 @@ QReport generates reproducible LaTeX reports from structured Quantulate-X result
 
 Initial Rust library implementation: structured article generation, escaped text, tables, trusted display-math fragments, and quantikz circuit grids. The renderer emits .tex source and deliberately does not invoke a TeX engine.
 
-CI: [run 47483756883](https://github.com/quantulate-x/qreport/actions/runs/47483756883) — formatting, Clippy with warnings denied, and all tests pass.\n\n## Default LaTeX packages
+CI: [run 47486168311](https://github.com/quantulate-x/qreport/actions/runs/47486168311) — formatting, Clippy with warnings denied, and all adapter tests pass.
+
+## Default LaTeX packages
 
 The default configuration enables:
 
