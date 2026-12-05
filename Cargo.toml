@@ -25,6 +25,6 @@ platform-adapters = [
 thiserror = "2"
 quosep-qci = { git = "https://github.com/quosep/qci", rev = "58230c4e90c189a62f125ded9116c4f4eea54140", default-features = false, optional = true }
 quosep-qsim = { git = "https://github.com/quosep/qsim", rev = "b62c496c02452ece42db77589fecb08f0cb7e66d", optional = true }
-quosep-qplanner = { git = "https://github.com/quosep/qplanner", rev = "3f0006bb6635094ad3a2fd092d5e74bbaae04a34", optional = true }
-quosep-qopt = { git = "https://github.com/quosep/qopt", rev = "a42058335af7fa37ff29c01a501ae3b139f045db", optional = true }
-quosep-qshrink = { git = "https://github.com/quosep/qshrink", rev = "eecda8d83a887d0382fc2664f4e303f3c82e1e00", optional = true }
+quosep-qplanner = { git = "https://github.com/quosep/qplanner", rev = "53b7df6dd65c56e7aa0f4226e264bc1237a7fecb", optional = true }
+quosep-qopt = { git = "https://github.com/quosep/qopt", rev = "490193bd6f3c7ee528fc7555236d956a0397a0d8", optional = true }
+quosep-qshrink = { git = "https://github.com/quosep/qshrink", rev = "534719d13ca16b0b2e3db891d032609bc5c02943", optional = true }
