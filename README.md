@@ -35,7 +35,7 @@ Disable circuit support with quantikz: false, or disable notation packages with 
 The default QReport build remains a small standalone renderer. Enable `platform-adapters` to compile typed adapters for QCI circuits, QSim execution outputs, QPlanner plans, QOpt/QProof proposals, and QShrink results:
 
 ~~~toml
-quantulate-x-qreport = { version = "0.1", features = ["platform-adapters"] }
+quantulate-x-qreport = { git = "https://github.com/quantulate-x/qreport", rev = "78a95434b39971fa6e3250764d0dd7d1eee0b562", features = ["platform-adapters"] }
 ~~~
 
 The feature exposes `execution_report`, `optimization_report`, and `shrink_report`. It preserves backend/plan metadata, proof rule and theorem references, shrink completion status and oracle trace. QCI negative controls render as open quantikz controls. These are in-process Rust adapters, not yet a versioned serialized artifact schema. QCUDA, Benchmarks, and QOrchestrator adapters remain future work.
