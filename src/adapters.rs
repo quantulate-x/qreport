@@ -1,0 +1,347 @@
+use quantulate_x_qci::{Circuit, Gate, Operation};
+use quantulate_x_qopt::OptimizationResult;
+use quantulate_x_qplanner::ExecutionPlan;
+use quantulate_x_qshrink::ShrinkResult;
+use quantulate_x_qsim::{ExecutionOutput, ExecutionMode};
+
+use crate::{
+    Block, CircuitCell, CircuitDiagram, Report, Section, Table,
+};
+
+/// Builds a LaTeX-ready execution report from the canonical QCI circuit,
+/// QPlanner plan, and QSim result. No component state is mutated.
+pub fn execution_report(
+    example: &str,
+    seed: u64,
+    circuit: &Circuit,
+    plan: &ExecutionPlan,
+    output: &ExecutionOutput,
+) -> Report {
+    let metadata = Table::new(
+        vec!["Field".into(), "Value".into()],
+        vec![
+            vec!["Example".into(), example.into()],
+            vec!["QCI version".into(), circuit.ir_version.clone()],
+            vec!["Backend".into(), plan.backend.as_str().into()],
+            vec!["Selection".into(), format!("{:?}", plan.reason)],
+            vec!["Execution mode".into(), format!("{:?}", plan.request.mode)],
+            vec!["Seed".into(), seed.to_string()],
+            vec!["Operations".into(), circuit.operations.len().to_string()],
+        ],
+    );
+    Report {
+        title: format!("Quantulate-X execution report: {example}"),
+        authors: vec!["Quantulate-X".into()],
+        abstract_text: Some(
+            "Generated from a validated QCI circuit, an explainable QPlanner execution plan, and a QSim result.".into(),
+        ),
+        sections: vec![
+            Section::new("Execution metadata").with_block(Block::Table(metadata)),
+            Section::new("Circuit").with_block(circuit_block(circuit)),
+            Section::new("Execution result").with_block(Block::Paragraph(format!("{output:#?}"))),
+        ],
+        ..Report::default()
+    }
+}
+
+/// Builds a report of QOpt's proposal-only candidates and their pinned
+/// QProof theorem metadata. It never applies a rewrite.
+pub fn optimization_report(circuit: &Circuit, result: &OptimizationResult) -> Report {
+    let rows = result
+        .candidates
+        .iter()
+        .map(|candidate| {
+            let fingerprint = candidate
+                .fingerprint
+                .iter()
+                .map(|byte| format!("{byte:02x}"))
+                .collect::<String>();
+            vec![
+                candidate.rule_id.stable_name().into(),
+                format!("{:?}", candidate.local_proof_status),
+                format!("{:?}", candidate.circuit_context_proof_status),
+                format!("{:?}", candidate.source_indices),
+                candidate.theorem_ref.into(),
+                fingerprint,
+            ]
+        })
+        .collect();
+    let candidates = Table::new(
+        vec![
+            "Rule".into(),
+            "Local proof".into(),
+            "Circuit proof".into(),
+            "Source indices".into(),
+            "Theorem".into(),
+            "Fingerprint".into(),
+        ],
+        rows,
+    );
+    Report {
+        title: "Quantulate-X optimization proposals".into(),
+        authors: vec!["Quantulate-X".into()],
+        abstract_text: Some(
+            "QOpt generated proof-aware rewrite proposals using the pinned QProof catalog. Proposals are not applied to the input circuit.".into(),
+        ),
+        sections: vec![
+            Section::new("Proof catalog").with_block(Block::Paragraph(format!(
+                "Catalog revision: {}. The catalog metadata is backed by the QProof source revision pinned by QOpt.",
+                result.proof_catalog_revision
+            ))),
+            Section::new("Input circuit").with_block(circuit_block(circuit)),
+            Section::new("Rewrite proposals").with_block(Block::Table(candidates)),
+            Section::new("Application status").with_block(Block::Paragraph(
+                "QOpt v1 is proposal-only. No candidate was applied and the input QCI circuit remains unchanged.".into(),
+            )),
+        ],
+        ..Report::default()
+    }
+}
+
+/// Builds a report from a QShrink result, preserving its actual completion
+/// guarantee, caller-owned oracle trace, and original/reduced circuits.
+pub fn shrink_report(original: &Circuit, result: &ShrinkResult, seed: u64) -> Report {
+    let trace_rows = result
+        .trace
+        .iter()
+        .map(|entry| {
+            vec![
+                format!("{:?}", entry.reduction),
+                format!("{:?}", entry.outcome),
+                entry.accepted.to_string(),
+            ]
+        })
+        .collect();
+    let trace = Table::new(
+        vec![
+            "Reduction".into(),
+            "Oracle outcome".into(),
+            "Accepted".into(),
+        ],
+        trace_rows,
+    );
+    let summary = Table::new(
+        vec!["Metric".into(), "Value".into()],
+        vec![
+            vec!["Status".into(), format!("{:?}", result.status)],
+            vec![
+                "Termination".into(),
+                format!("{:?}", result.termination_reason),
+            ],
+            vec![
+                "Operations".into(),
+                format!(
+                    "{} -> {}",
+                    result.original_operation_count, result.final_operation_count
+                ),
+            ],
+            vec![
+                "Qubits".into(),
+                format!(
+                    "{} -> {}",
+                    result.original_num_qubits, result.final_num_qubits
+                ),
+            ],
+            vec!["Oracle calls".into(), result.oracle_calls.to_string()],
+            vec![
+                "Accepted candidates".into(),
+                result.accepted_candidates.to_string(),
+            ],
+        ],
+    );
+    Report {
+        title: "Quantulate-X circuit shrink report".into(),
+        authors: vec!["Quantulate-X".into()],
+        abstract_text: Some(
+            "QShrink reduced a circuit while preserving a caller-defined failure predicate.".into(),
+        ),
+        sections: vec![
+            Section::new("Oracle metadata").with_block(Block::Paragraph(format!(
+                "Oracle metadata: {:?}. QSim trajectory seed: {seed}. The oracle's FAIL/PASS/INCONCLUSIVE outcomes are recorded in the reduction trace.",
+                result.config.oracle_metadata
+            ))),
+            Section::new("Original circuit").with_block(circuit_block(original)),
+            Section::new("Reduced circuit").with_block(circuit_block(&result.circuit)),
+            Section::new("Reduction summary").with_block(Block::Table(summary)),
+            Section::new("Reduction trace").with_block(Block::Table(trace)),
+        ],
+        ..Report::default()
+    }
+}
+
+fn circuit_block(circuit: &Circuit) -> Block {
+    if circuit.num_qubits == 0 {
+        Block::Paragraph("This circuit contains no quantum wires.".into())
+    } else {
+        Block::Circuit(circuit_diagram(circuit))
+    }
+}
+
+fn circuit_diagram(circuit: &Circuit) -> CircuitDiagram {
+    let mut columns = Vec::with_capacity(circuit.operations.len());
+
+    for operation in &circuit.operations {
+        let mut column = vec![CircuitCell::Wire; circuit.num_qubits as usize];
+        match operation {
+            Operation::Gate(gate) if gate.targets.len() == 2 => {
+                let first = gate.targets[0] as usize;
+                let second = gate.targets[1] as usize;
+                match gate.gate {
+                    Gate::Cz => {
+                        column[first] = CircuitCell::ControlZ {
+                            offset: second as isize - first as isize,
+                        };
+                        column[second] = CircuitCell::ControlZTarget;
+                    }
+                    Gate::Swap => {
+                        column[first] = CircuitCell::Swap {
+                            offset: second as isize - first as isize,
+                        };
+                        column[second] = CircuitCell::SwapTarget;
+                    }
+                    _ => {
+                        column[first] = CircuitCell::Gate(format!("{:?}", gate.gate));
+                        column[second] = CircuitCell::Gate(format!("{:?}", gate.gate));
+                    }
+                }
+                add_external_controls(&mut column, gate, &gate.targets);
+            }
+            Operation::Gate(gate) if !gate.targets.is_empty() => {
+                let target = gate.targets[0] as usize;
+                add_external_controls(&mut column, gate, &gate.targets);
+                column[target] = if !gate.controls.is_empty() && gate.gate == Gate::X {
+                    CircuitCell::Target
+                } else {
+                    CircuitCell::Gate(format!("{:?}", gate.gate))
+                };
+            }
+            Operation::Measure { qubit, .. } => {
+                column[*qubit as usize] = CircuitCell::Measure;
+            }
+            Operation::Reset { qubit, .. } => {
+                column[*qubit as usize] = CircuitCell::Gate("Reset".into());
+            }
+            Operation::Barrier { qubits, .. } => {
+                if qubits.is_empty() {
+                    column.fill(CircuitCell::Barrier);
+                } else {
+                    for qubit in qubits {
+                        column[*qubit as usize] = CircuitCell::Barrier;
+                    }
+                }
+            }
+            Operation::Gate(_) => {}
+        }
+        columns.push(column);
+    }
+
+    CircuitDiagram::new(
+        (0..circuit.num_qubits)
+            .map(|index| format!("q_{index}"))
+            .collect(),
+        columns,
+    )
+}
+
+fn add_external_controls(
+    column: &mut [CircuitCell],
+    gate: &quantulate_x_qci::GateOperation,
+    targets: &[u32],
+) {
+    for control in &gate.controls {
+        let control_index = control.qubit as usize;
+        if targets.contains(&control.qubit) {
+            continue;
+        }
+        let target_index = targets[0] as usize;
+        let offset = target_index as isize - control_index as isize;
+        column[control_index] = if control.value {
+            CircuitCell::Control { offset }
+        } else {
+            CircuitCell::NegativeControl { offset }
+        };
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use quantulate_x_qci::{Control, GateOperation};
+    use quantulate_x_qopt::{ProofCatalog, generate_candidates};
+    use quantulate_x_qplanner::{BackendSelection, Planner};
+    use quantulate_x_qshrink::{OracleOutcome, ShrinkConfig, ShrinkRequest, shrink};
+    use quantulate_x_qsim::{
+        BackendRegistry, ExecutionMode, ExecutionRequest, ShotOutput, run_trajectory,
+    };
+
+    #[test]
+    fn qci_adapter_renders_negative_control_as_open_quantikz_control() {
+        let mut circuit = Circuit::new(2);
+        let mut gate = GateOperation::new(Gate::X, vec![1]);
+        gate.controls.push(Control {
+            qubit: 0,
+            value: false,
+        });
+        circuit.operations.push(Operation::Gate(gate));
+        let report = Report {
+            sections: vec![Section::new("Circuit").with_block(circuit_block(&circuit))],
+            ..Report::default()
+        };
+        let tex = crate::render(&report, crate::LatexConfig::default()).unwrap();
+        assert!(tex.contains(r"\octrl{1}"));
+    }
+
+    #[test]
+    fn execution_adapter_preserves_planner_and_qsim_metadata() {
+        let mut circuit = Circuit::new(1);
+        circuit.operations.push(Operation::Gate(GateOperation::new(Gate::H, vec![0])));
+        let request = ExecutionRequest::new(ExecutionMode::Shots {
+            shots: 16,
+            output: ShotOutput::AggregatedCounts,
+        }, 42);
+        let registry = BackendRegistry::new();
+        let plan = Planner::new()
+            .plan_with_registry(&circuit, request, BackendSelection::Auto, &registry)
+            .unwrap();
+        let output = registry.execute_by_id(&plan.backend, &circuit, plan.request).unwrap();
+        let report = execution_report("adapter-test", 42, &circuit, &plan, &output);
+        let tex = crate::render(&report, crate::LatexConfig::default()).unwrap();
+        assert!(tex.contains("cpu.stabilizer"));
+        assert!(tex.contains("AggregatedCounts"));
+    }
+
+    #[test]
+    fn optimization_adapter_preserves_qproof_rule_metadata() {
+        let mut circuit = Circuit::new(1);
+        circuit.operations.push(Operation::Gate(GateOperation::new(Gate::X, vec![0])));
+        circuit.operations.push(Operation::Gate(GateOperation::new(Gate::X, vec![0])));
+        let result = generate_candidates(&circuit, &ProofCatalog::qproof_v1()).unwrap();
+        let report = optimization_report(&circuit, &result);
+        let tex = crate::render(&report, crate::LatexConfig::default()).unwrap();
+        assert!(tex.contains("pauli.x.involution"));
+        assert!(tex.contains(r"pauliXRule\_sound"));
+    }
+
+    #[test]
+    fn shrink_adapter_preserves_trace_and_minimization_status() {
+        let mut circuit = Circuit::new(1);
+        circuit.num_clbits = 1;
+        circuit.operations.push(Operation::Gate(GateOperation::new(Gate::X, vec![0])));
+        circuit.operations.push(Operation::Measure { qubit: 0, target: 0, op_id: None });
+        let mut oracle = |candidate: &Circuit| match run_trajectory(candidate, 42) {
+            Ok(result) if result.classical_bits.first().copied() == Some(true) => OracleOutcome::Fail,
+            Ok(_) => OracleOutcome::Pass,
+            Err(error) => OracleOutcome::Inconclusive { reason: error.to_string() },
+        };
+        let result = shrink(ShrinkRequest {
+            circuit: &circuit,
+            oracle: &mut oracle,
+            config: ShrinkConfig::default(),
+            cancellation: None,
+        }).unwrap();
+        let report = shrink_report(&circuit, &result, 42);
+        let tex = crate::render(&report, crate::LatexConfig::default()).unwrap();
+        assert!(tex.contains("OneMinimal"));
+        assert!(tex.contains("Baseline"));
+    }
+}
