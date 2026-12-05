@@ -2,7 +2,7 @@ use quantulate_x_qci::{Circuit, Gate, Operation};
 use quantulate_x_qopt::OptimizationResult;
 use quantulate_x_qplanner::ExecutionPlan;
 use quantulate_x_qshrink::ShrinkResult;
-use quantulate_x_qsim::{ExecutionMode, ExecutionOutput};
+use quantulate_x_qsim::ExecutionOutput;
 
 use crate::{Block, CircuitCell, CircuitDiagram, Report, Section, Table};
 
