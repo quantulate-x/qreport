@@ -1,8 +1,8 @@
-use quantulate_x_qci::{Circuit, Gate, Operation};
-use quantulate_x_qopt::OptimizationResult;
-use quantulate_x_qplanner::ExecutionPlan;
-use quantulate_x_qshrink::ShrinkResult;
-use quantulate_x_qsim::ExecutionOutput;
+use quosep_qci::{Circuit, Gate, Operation};
+use quosep_qopt::OptimizationResult;
+use quosep_qplanner::ExecutionPlan;
+use quosep_qshrink::ShrinkResult;
+use quosep_qsim::ExecutionOutput;
 
 use crate::{Block, CircuitCell, CircuitDiagram, Report, Section, Table};
 
@@ -28,8 +28,8 @@ pub fn execution_report(
         ],
     );
     Report {
-        title: format!("Quantulate-X execution report: {example}"),
-        authors: vec!["Quantulate-X".into()],
+        title: format!("Quosep execution report: {example}"),
+        authors: vec!["Quosep".into()],
         abstract_text: Some(
             "Generated from a validated QCI circuit, an explainable QPlanner execution plan, and a QSim result.".into(),
         ),
@@ -76,8 +76,8 @@ pub fn optimization_report(circuit: &Circuit, result: &OptimizationResult) -> Re
         rows,
     );
     Report {
-        title: "Quantulate-X optimization proposals".into(),
-        authors: vec!["Quantulate-X".into()],
+        title: "Quosep optimization proposals".into(),
+        authors: vec!["Quosep".into()],
         abstract_text: Some(
             "QOpt generated proof-aware rewrite proposals using the pinned QProof catalog. Proposals are not applied to the input circuit.".into(),
         ),
@@ -153,8 +153,8 @@ pub fn shrink_report(
         ],
     );
     Report {
-        title: "Quantulate-X circuit shrink report".into(),
-        authors: vec!["Quantulate-X".into()],
+        title: "Quosep circuit shrink report".into(),
+        authors: vec!["Quosep".into()],
         abstract_text: Some(
             "QShrink reduced a circuit while preserving a caller-defined failure predicate.".into(),
         ),
@@ -248,7 +248,7 @@ fn circuit_diagram(circuit: &Circuit) -> CircuitDiagram {
 
 fn add_external_controls(
     column: &mut [CircuitCell],
-    gate: &quantulate_x_qci::GateOperation,
+    gate: &quosep_qci::GateOperation,
     targets: &[u32],
 ) {
     for control in &gate.controls {
@@ -269,11 +269,11 @@ fn add_external_controls(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use quantulate_x_qci::{Control, GateOperation};
-    use quantulate_x_qopt::{ProofCatalog, generate_candidates};
-    use quantulate_x_qplanner::{BackendSelection, Planner};
-    use quantulate_x_qshrink::{OracleOutcome, ShrinkConfig, ShrinkRequest, shrink};
-    use quantulate_x_qsim::{
+    use quosep_qci::{Control, GateOperation};
+    use quosep_qopt::{ProofCatalog, generate_candidates};
+    use quosep_qplanner::{BackendSelection, Planner};
+    use quosep_qshrink::{OracleOutcome, ShrinkConfig, ShrinkRequest, shrink};
+    use quosep_qsim::{
         BackendRegistry, ExecutionMode, ExecutionRequest, ShotOutput, run_trajectory,
     };
 
