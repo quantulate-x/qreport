@@ -1,0 +1,88 @@
+# Quantulate-X QReport
+
+QReport generates reproducible LaTeX reports from structured Quantulate-X result and diagnostic data.
+
+## Status
+
+Initial Rust library implementation: structured article generation, escaped text, tables, trusted display-math fragments, and quantikz circuit grids. The renderer emits .tex source and deliberately does not invoke a TeX engine.
+
+## Default LaTeX packages
+
+The default configuration enables:
+
+- quantikz for circuit diagrams;
+- physics for Dirac notation and common mathematical notation.
+
+braket is available as an alternative to physics. They are mutually exclusive in the configuration because both define overlapping commands (including the braket command). Select one explicitly:
+
+~~~rust
+use quantulate_x_qreport::{LatexConfig, LatexPackages, NotationPackage};
+
+let config = LatexConfig {
+    packages: LatexPackages {
+        quantikz: true,
+        notation: NotationPackage::Braket,
+    },
+};
+~~~
+
+Disable circuit support with quantikz: false, or disable notation packages with NotationPackage::None. A report containing a circuit diagram while quantikz is disabled returns an error rather than emitting an invalid document.
+
+## Example
+
+~~~rust
+use quantulate_x_qreport::{
+    render, Block, CircuitCell, CircuitDiagram, LatexConfig, Report, Section,
+};
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let circuit = CircuitDiagram::new(
+        vec!["q_0".into(), "q_1".into()],
+        vec![
+            vec![CircuitCell::Gate("H".into()), CircuitCell::Control { offset: 1 }],
+            vec![CircuitCell::Wire, CircuitCell::Target],
+        ],
+    );
+
+    let report = Report {
+        title: "Bell-state experiment".into(),
+        authors: vec!["Quantulate-X".into()],
+        abstract_text: Some("A sample circuit report.".into()),
+        sections: vec![
+            Section::new("Circuit").with_block(Block::Circuit(circuit)),
+            Section::new("Conclusion").with_block(Block::Paragraph(
+                "The report is emitted as portable LaTeX source.".into(),
+            )),
+        ],
+        ..Report::default()
+    };
+
+    let tex = render(&report, LatexConfig::default())?;
+    std::fs::write("report.tex", tex)?;
+    Ok(())
+}
+~~~
+
+## Compile the generated report
+
+Install a TeX distribution with the selected packages (for example, TeX Live with quantikz, physics, or braket) and compile explicitly:
+
+~~~sh
+latexmk -pdf -interaction=nonstopmode -halt-on-error report.tex
+~~~
+
+QReport does not enable shell escape or execute external commands. The caller controls the TeX engine, package installation, and compilation environment.
+
+## Trust and escaping
+
+Ordinary report text is escaped for LaTeX. TrustedLatex is an explicit escape hatch for equations or other authored LaTeX fragments; treat it as trusted source because TeX documents can contain executable commands depending on the engine and configuration.
+
+## Validation
+
+~~~sh
+cargo fmt --all -- --check
+cargo clippy --all-targets --all-features -- -D warnings
+cargo test --all-targets
+~~~
+
+See the platform specification: https://github.com/quantulate-x/docs/blob/main/specifications/qreport.md
