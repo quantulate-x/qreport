@@ -1,4 +1,4 @@
-//! LaTeX report generation for Quantulate-X.
+//! LaTeX report generation for Quosep.
 //!
 //! QReport builds deterministic TeX documents from structured report data.
 //! It does not invoke a TeX engine; callers compile the generated source
