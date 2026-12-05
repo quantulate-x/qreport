@@ -1,0 +1,15 @@
+[package]
+name = "quantulate-x-qreport"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+description = "LaTeX report generation for the Quantulate-X quantum development platform"
+license = "Apache-2.0"
+repository = "https://github.com/quantulate-x/qreport"
+
+[lib]
+name = "quantulate_x_qreport"
+path = "src/lib.rs"
+
+[dependencies]
+thiserror = "2"
