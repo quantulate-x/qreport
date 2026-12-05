@@ -26,7 +26,10 @@ pub struct Section {
 
 impl Section {
     pub fn new(title: impl Into<String>) -> Self {
-        Self { title: title.into(), blocks: Vec::new() }
+        Self {
+            title: title.into(),
+            blocks: Vec::new(),
+        }
     }
 
     pub fn with_block(mut self, block: Block) -> Self {
@@ -97,7 +100,10 @@ pub struct LatexPackages {
 
 impl Default for LatexPackages {
     fn default() -> Self {
-        Self { quantikz: true, notation: NotationPackage::Physics }
+        Self {
+            quantikz: true,
+            notation: NotationPackage::Physics,
+        }
     }
 }
 
@@ -127,8 +133,14 @@ mod tests {
 
     #[test]
     fn package_selection_is_mutually_exclusive_by_construction() {
-        let packages = LatexPackages { quantikz: true, notation: NotationPackage::Braket };
-        let report = Report { title: "Test".into(), ..Report::default() };
+        let packages = LatexPackages {
+            quantikz: true,
+            notation: NotationPackage::Braket,
+        };
+        let report = Report {
+            title: "Test".into(),
+            ..Report::default()
+        };
         let tex = render(&report, LatexConfig { packages }).unwrap();
         assert!(tex.contains(r"\usepackage{quantikz}"));
         assert!(tex.contains(r"\usepackage{braket}"));
@@ -139,7 +151,9 @@ mod tests {
     fn ordinary_text_is_escaped() {
         let report = Report {
             title: "A & B_1".into(),
-            sections: vec![Section::new("Result_1").with_block(Block::Paragraph("50% & 2_3".into()))],
+            sections: vec![
+                Section::new("Result_1").with_block(Block::Paragraph("50% & 2_3".into())),
+            ],
             ..Report::default()
         };
         let tex = render(&report, LatexConfig::default()).unwrap();
@@ -151,8 +165,13 @@ mod tests {
     fn quantikz_diagram_is_rendered() {
         let diagram = CircuitDiagram::new(
             vec!["q_0".into(), "q_1".into()],
-            vec![vec![CircuitCell::Gate("H".into()), CircuitCell::Control { offset: 1 }],
-                 vec![CircuitCell::Wire, CircuitCell::Target]],
+            vec![
+                vec![
+                    CircuitCell::Gate("H".into()),
+                    CircuitCell::Control { offset: 1 },
+                ],
+                vec![CircuitCell::Wire, CircuitCell::Target],
+            ],
         );
         let report = Report {
             title: "Circuit".into(),
@@ -168,22 +187,39 @@ mod tests {
 
     #[test]
     fn circuit_requires_quantikz_package() {
-        let diagram = CircuitDiagram::new(vec!["q_0".into()], vec![vec![CircuitCell::Gate("H".into())]]);
+        let diagram = CircuitDiagram::new(
+            vec!["q_0".into()],
+            vec![vec![CircuitCell::Gate("H".into())]],
+        );
         let report = Report {
             sections: vec![Section::new("Circuit").with_block(Block::Circuit(diagram))],
             ..Report::default()
         };
-        let config = LatexConfig { packages: LatexPackages { quantikz: false, notation: NotationPackage::None } };
-        assert!(matches!(render(&report, config), Err(LatexError::QuantikzDisabled)));
+        let config = LatexConfig {
+            packages: LatexPackages {
+                quantikz: false,
+                notation: NotationPackage::None,
+            },
+        };
+        assert!(matches!(
+            render(&report, config),
+            Err(LatexError::QuantikzDisabled)
+        ));
     }
 
     #[test]
     fn malformed_circuit_grid_is_rejected() {
-        let diagram = CircuitDiagram::new(vec!["q_0".into(), "q_1".into()], vec![vec![CircuitCell::Gate("H".into())]]);
+        let diagram = CircuitDiagram::new(
+            vec!["q_0".into(), "q_1".into()],
+            vec![vec![CircuitCell::Gate("H".into())]],
+        );
         let report = Report {
             sections: vec![Section::new("Circuit").with_block(Block::Circuit(diagram))],
             ..Report::default()
         };
-        assert!(matches!(render(&report, LatexConfig::default()), Err(LatexError::InvalidCircuitGrid { .. })));
+        assert!(matches!(
+            render(&report, LatexConfig::default()),
+            Err(LatexError::InvalidCircuitGrid { .. })
+        ));
     }
 }
