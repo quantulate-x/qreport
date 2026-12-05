@@ -98,7 +98,12 @@ pub fn optimization_report(circuit: &Circuit, result: &OptimizationResult) -> Re
 
 /// Builds a report from a QShrink result, preserving its actual completion
 /// guarantee, caller-owned oracle trace, and original/reduced circuits.
-pub fn shrink_report(original: &Circuit, result: &ShrinkResult, seed: u64) -> Report {
+pub fn shrink_report(
+    original: &Circuit,
+    result: &ShrinkResult,
+    seed: u64,
+    oracle_description: &str,
+) -> Report {
     let trace_rows = result
         .trace
         .iter()
@@ -155,7 +160,7 @@ pub fn shrink_report(original: &Circuit, result: &ShrinkResult, seed: u64) -> Re
         ),
         sections: vec![
             Section::new("Oracle metadata").with_block(Block::Paragraph(format!(
-                "Oracle metadata: {:?}. QSim trajectory seed: {seed}. The oracle's FAIL/PASS/INCONCLUSIVE outcomes are recorded in the reduction trace.",
+                "Predicate: {oracle_description}. Oracle metadata: {:?}. QSim trajectory seed: {seed}. The oracle's FAIL/PASS/INCONCLUSIVE outcomes are recorded in the reduction trace.",
                 result.config.oracle_metadata
             ))),
             Section::new("Original circuit").with_block(circuit_block(original)),
@@ -359,7 +364,7 @@ mod tests {
             cancellation: None,
         })
         .unwrap();
-        let report = shrink_report(&circuit, &result, 42);
+        let report = shrink_report(&circuit, &result, 42, "the first classical measurement bit is true");
         let tex = crate::render(&report, crate::LatexConfig::default()).unwrap();
         assert!(tex.contains("OneMinimal"));
         assert!(tex.contains("Baseline"));
