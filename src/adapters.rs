@@ -364,7 +364,12 @@ mod tests {
             cancellation: None,
         })
         .unwrap();
-        let report = shrink_report(&circuit, &result, 42, "the first classical measurement bit is true");
+        let report = shrink_report(
+            &circuit,
+            &result,
+            42,
+            "the first classical measurement bit is true",
+        );
         let tex = crate::render(&report, crate::LatexConfig::default()).unwrap();
         assert!(tex.contains("OneMinimal"));
         assert!(tex.contains("Baseline"));
