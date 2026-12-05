@@ -166,11 +166,8 @@ mod tests {
         let diagram = CircuitDiagram::new(
             vec!["q_0".into(), "q_1".into()],
             vec![
-                vec![
-                    CircuitCell::Gate("H".into()),
-                    CircuitCell::Control { offset: 1 },
-                ],
-                vec![CircuitCell::Wire, CircuitCell::Target],
+                vec![CircuitCell::Gate("H".into()), CircuitCell::Wire],
+                vec![CircuitCell::Control { offset: 1 }, CircuitCell::Target],
             ],
         );
         let report = Report {
