@@ -8,6 +8,11 @@ mod render;
 
 pub use render::{LatexError, render};
 
+#[cfg(feature = "platform-adapters")]
+mod adapters;
+#[cfg(feature = "platform-adapters")]
+pub use adapters::{execution_report, optimization_report, shrink_report};
+
 /// A report ready for LaTeX rendering.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Report {
@@ -81,6 +86,7 @@ pub enum CircuitCell {
     Wire,
     Gate(String),
     Control { offset: isize },
+    NegativeControl { offset: isize },
     Target,
     ControlZ { offset: isize },
     ControlZTarget,
