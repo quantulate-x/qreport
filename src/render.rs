@@ -50,6 +50,7 @@ pub fn render(report: &Report, config: LatexConfig) -> Result<String, LatexError
     out.push_str(&escape_text(&report.title));
     out.push_str("}\n");
     if !report.authors.is_empty() {
+        out.push_str("\\author{");
         out.push_str(
             &report
                 .authors
