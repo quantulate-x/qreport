@@ -2,11 +2,9 @@ use quantulate_x_qci::{Circuit, Gate, Operation};
 use quantulate_x_qopt::OptimizationResult;
 use quantulate_x_qplanner::ExecutionPlan;
 use quantulate_x_qshrink::ShrinkResult;
-use quantulate_x_qsim::{ExecutionOutput, ExecutionMode};
+use quantulate_x_qsim::{ExecutionMode, ExecutionOutput};
 
-use crate::{
-    Block, CircuitCell, CircuitDiagram, Report, Section, Table,
-};
+use crate::{Block, CircuitCell, CircuitDiagram, Report, Section, Table};
 
 /// Builds a LaTeX-ready execution report from the canonical QCI circuit,
 /// QPlanner plan, and QSim result. No component state is mutated.
@@ -294,16 +292,23 @@ mod tests {
     #[test]
     fn execution_adapter_preserves_planner_and_qsim_metadata() {
         let mut circuit = Circuit::new(1);
-        circuit.operations.push(Operation::Gate(GateOperation::new(Gate::H, vec![0])));
-        let request = ExecutionRequest::new(ExecutionMode::Shots {
-            shots: 16,
-            output: ShotOutput::AggregatedCounts,
-        }, 42);
+        circuit
+            .operations
+            .push(Operation::Gate(GateOperation::new(Gate::H, vec![0])));
+        let request = ExecutionRequest::new(
+            ExecutionMode::Shots {
+                shots: 16,
+                output: ShotOutput::AggregatedCounts,
+            },
+            42,
+        );
         let registry = BackendRegistry::new();
         let plan = Planner::new()
             .plan_with_registry(&circuit, request, BackendSelection::Auto, &registry)
             .unwrap();
-        let output = registry.execute_by_id(&plan.backend, &circuit, plan.request).unwrap();
+        let output = registry
+            .execute_by_id(&plan.backend, &circuit, plan.request)
+            .unwrap();
         let report = execution_report("adapter-test", 42, &circuit, &plan, &output);
         let tex = crate::render(&report, crate::LatexConfig::default()).unwrap();
         assert!(tex.contains("cpu.stabilizer"));
@@ -313,8 +318,12 @@ mod tests {
     #[test]
     fn optimization_adapter_preserves_qproof_rule_metadata() {
         let mut circuit = Circuit::new(1);
-        circuit.operations.push(Operation::Gate(GateOperation::new(Gate::X, vec![0])));
-        circuit.operations.push(Operation::Gate(GateOperation::new(Gate::X, vec![0])));
+        circuit
+            .operations
+            .push(Operation::Gate(GateOperation::new(Gate::X, vec![0])));
+        circuit
+            .operations
+            .push(Operation::Gate(GateOperation::new(Gate::X, vec![0])));
         let result = generate_candidates(&circuit, &ProofCatalog::qproof_v1()).unwrap();
         let report = optimization_report(&circuit, &result);
         let tex = crate::render(&report, crate::LatexConfig::default()).unwrap();
@@ -326,19 +335,30 @@ mod tests {
     fn shrink_adapter_preserves_trace_and_minimization_status() {
         let mut circuit = Circuit::new(1);
         circuit.num_clbits = 1;
-        circuit.operations.push(Operation::Gate(GateOperation::new(Gate::X, vec![0])));
-        circuit.operations.push(Operation::Measure { qubit: 0, target: 0, op_id: None });
+        circuit
+            .operations
+            .push(Operation::Gate(GateOperation::new(Gate::X, vec![0])));
+        circuit.operations.push(Operation::Measure {
+            qubit: 0,
+            target: 0,
+            op_id: None,
+        });
         let mut oracle = |candidate: &Circuit| match run_trajectory(candidate, 42) {
-            Ok(result) if result.classical_bits.first().copied() == Some(true) => OracleOutcome::Fail,
+            Ok(result) if result.classical_bits.first().copied() == Some(true) => {
+                OracleOutcome::Fail
+            }
             Ok(_) => OracleOutcome::Pass,
-            Err(error) => OracleOutcome::Inconclusive { reason: error.to_string() },
+            Err(error) => OracleOutcome::Inconclusive {
+                reason: error.to_string(),
+            },
         };
         let result = shrink(ShrinkRequest {
             circuit: &circuit,
             oracle: &mut oracle,
             config: ShrinkConfig::default(),
             cancellation: None,
-        }).unwrap();
+        })
+        .unwrap();
         let report = shrink_report(&circuit, &result, 42);
         let tex = crate::render(&report, crate::LatexConfig::default()).unwrap();
         assert!(tex.contains("OneMinimal"));
