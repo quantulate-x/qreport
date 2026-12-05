@@ -132,6 +132,16 @@ mod tests {
     }
 
     #[test]
+    fn author_metadata_is_rendered() {
+        let report = Report {
+            authors: vec!["Author A".into(), "Author B".into()],
+            ..Report::default()
+        };
+        let tex = render(&report, LatexConfig::default()).unwrap();
+        assert!(tex.contains(r"\author{Author A \and Author B}"));
+    }
+
+    #[test]
     fn package_selection_is_mutually_exclusive_by_construction() {
         let packages = LatexPackages {
             quantikz: true,
