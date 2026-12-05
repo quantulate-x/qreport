@@ -1,30 +1,30 @@
 [package]
-name = "quantulate-x-qreport"
+name = "quosep-qreport"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.85"
-description = "LaTeX report generation for the Quantulate-X quantum development platform"
+description = "LaTeX report generation for the Quosep quantum development platform"
 license = "Apache-2.0"
-repository = "https://github.com/quantulate-x/qreport"
+repository = "https://github.com/quosep/qreport"
 
 [lib]
-name = "quantulate_x_qreport"
+name = "quosep_qreport"
 path = "src/lib.rs"
 
 [features]
 default = []
 platform-adapters = [
-    "dep:quantulate-x-qci",
-    "dep:quantulate-x-qsim",
-    "dep:quantulate-x-qplanner",
-    "dep:quantulate-x-qopt",
-    "dep:quantulate-x-qshrink",
+    "dep:quosep-qci",
+    "dep:quosep-qsim",
+    "dep:quosep-qplanner",
+    "dep:quosep-qopt",
+    "dep:quosep-qshrink",
 ]
 
 [dependencies]
 thiserror = "2"
-quantulate-x-qci = { git = "https://github.com/quantulate-x/qci", rev = "b2e271783bd74fdbdab45001892e1e78ffbc14de", default-features = false, optional = true }
-quantulate-x-qsim = { git = "https://github.com/quantulate-x/qsim", rev = "251b7bd139fe17531d204d025a7e97f5358f8c30", optional = true }
-quantulate-x-qplanner = { git = "https://github.com/quantulate-x/qplanner", rev = "bcb4d6e2caab47385b36f588402a4ce4cb9a6c6e", optional = true }
-quantulate-x-qopt = { git = "https://github.com/quantulate-x/qopt", rev = "7d7fb874605c01dc0bf2a514975b6329aa548938", optional = true }
-quantulate-x-qshrink = { git = "https://github.com/quantulate-x/qshrink", rev = "6920cac7a8e3dd4543fa6a2ee829100f42f6eb68", optional = true }
+quosep-qci = { git = "https://github.com/quosep/qci", rev = "b2e271783bd74fdbdab45001892e1e78ffbc14de", default-features = false, optional = true }
+quosep-qsim = { git = "https://github.com/quosep/qsim", rev = "251b7bd139fe17531d204d025a7e97f5358f8c30", optional = true }
+quosep-qplanner = { git = "https://github.com/quosep/qplanner", rev = "bcb4d6e2caab47385b36f588402a4ce4cb9a6c6e", optional = true }
+quosep-qopt = { git = "https://github.com/quosep/qopt", rev = "7d7fb874605c01dc0bf2a514975b6329aa548938", optional = true }
+quosep-qshrink = { git = "https://github.com/quosep/qshrink", rev = "6920cac7a8e3dd4543fa6a2ee829100f42f6eb68", optional = true }
