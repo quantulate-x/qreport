@@ -211,6 +211,9 @@ fn render_cell(out: &mut String, cell: &CircuitCell) {
         CircuitCell::Control { offset } | CircuitCell::ControlZ { offset } => {
             let _ = write!(out, "\\ctrl{{{offset}}}");
         }
+        CircuitCell::NegativeControl { offset } => {
+            let _ = write!(out, "\\octrl{{{offset}}}");
+        }
         CircuitCell::Target => out.push_str("\\targ{}"),
         CircuitCell::ControlZTarget => out.push_str("\\control"),
         CircuitCell::Measure => out.push_str("\\meter{}"),
