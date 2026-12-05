@@ -11,11 +11,19 @@ pub enum LatexError {
     #[error("a circuit diagram requires the quantikz package")]
     QuantikzDisabled,
     #[error("circuit column {column} has {actual} cells, expected {expected}")]
-    InvalidCircuitGrid { column: usize, actual: usize, expected: usize },
+    InvalidCircuitGrid {
+        column: usize,
+        actual: usize,
+        expected: usize,
+    },
     #[error("a circuit diagram must contain at least one wire")]
     EmptyCircuit,
     #[error("table row {row} has {actual} cells, expected {expected}")]
-    InvalidTableRow { row: usize, actual: usize, expected: usize },
+    InvalidTableRow {
+        row: usize,
+        actual: usize,
+        expected: usize,
+    },
 }
 
 pub fn render(report: &Report, config: LatexConfig) -> Result<String, LatexError> {
@@ -42,8 +50,14 @@ pub fn render(report: &Report, config: LatexConfig) -> Result<String, LatexError
     out.push_str(&escape_text(&report.title));
     out.push_str("}\n");
     if !report.authors.is_empty() {
-        out.push_str("\\author{");
-        out.push_str(&report.authors.iter().map(|a| escape_text(a)).collect::<Vec<_>>().join(" \\and "));
+        out.push_str(
+            &report
+                .authors
+                .iter()
+                .map(|a| escape_text(a))
+                .collect::<Vec<_>>()
+                .join(" \\and "),
+        );
         out.push_str("}\n");
     } else {
         out.push_str("\\author{}\n");
@@ -73,7 +87,11 @@ pub fn render(report: &Report, config: LatexConfig) -> Result<String, LatexError
     Ok(out)
 }
 
-fn render_section(out: &mut String, section: &Section, config: LatexConfig) -> Result<(), LatexError> {
+fn render_section(
+    out: &mut String,
+    section: &Section,
+    config: LatexConfig,
+) -> Result<(), LatexError> {
     out.push_str("\\section{");
     out.push_str(&escape_text(&section.title));
     out.push_str("}\n");
@@ -118,16 +136,32 @@ fn render_table(out: &mut String, table: &Table) -> Result<(), LatexError> {
     }
     for (index, row) in table.rows.iter().enumerate() {
         if row.len() != width {
-            return Err(LatexError::InvalidTableRow { row: index, actual: row.len(), expected: width });
+            return Err(LatexError::InvalidTableRow {
+                row: index,
+                actual: row.len(),
+                expected: width,
+            });
         }
     }
     out.push_str("\\begin{center}\\begin{tabular}{");
     out.push_str(&"l".repeat(width));
     out.push_str("}\n\\toprule\n");
-    out.push_str(&table.headers.iter().map(|v| escape_text(v)).collect::<Vec<_>>().join(" & "));
+    out.push_str(
+        &table
+            .headers
+            .iter()
+            .map(|v| escape_text(v))
+            .collect::<Vec<_>>()
+            .join(" & "),
+    );
     out.push_str(" \\\\ \\midrule\n");
     for row in &table.rows {
-        out.push_str(&row.iter().map(|v| escape_text(v)).collect::<Vec<_>>().join(" & "));
+        out.push_str(
+            &row.iter()
+                .map(|v| escape_text(v))
+                .collect::<Vec<_>>()
+                .join(" & "),
+        );
         out.push_str(r" \\");
         out.push('\n');
     }
@@ -233,6 +267,9 @@ mod tests {
             )))],
             ..Report::default()
         };
-        assert!(matches!(render(&report, LatexConfig::default()), Err(LatexError::InvalidTableRow { .. })));
+        assert!(matches!(
+            render(&report, LatexConfig::default()),
+            Err(LatexError::InvalidTableRow { .. })
+        ));
     }
 }
