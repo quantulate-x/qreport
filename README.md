@@ -39,8 +39,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let circuit = CircuitDiagram::new(
         vec!["q_0".into(), "q_1".into()],
         vec![
-            vec![CircuitCell::Gate("H".into()), CircuitCell::Control { offset: 1 }],
-            vec![CircuitCell::Wire, CircuitCell::Target],
+            vec![CircuitCell::Gate("H".into()), CircuitCell::Wire],
+            vec![CircuitCell::Control { offset: 1 }, CircuitCell::Target],
         ],
     );
 
