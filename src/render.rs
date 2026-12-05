@@ -18,7 +18,6 @@ pub enum LatexError {
     InvalidTableRow { row: usize, actual: usize, expected: usize },
 }
 
-/// Render a structured report into a complete LaTeX article document.
 pub fn render(report: &Report, config: LatexConfig) -> Result<String, LatexError> {
     let mut out = String::new();
     out.push_str("\\documentclass[11pt,a4paper]{article}\n");
@@ -44,7 +43,7 @@ pub fn render(report: &Report, config: LatexConfig) -> Result<String, LatexError
     out.push_str("}\n");
     if !report.authors.is_empty() {
         out.push_str("\\author{");
-        out.push_str(&report.authors.iter().map(|a| escape_text(a)).collect::<Vec<_>>().join(" \\\\and "));
+        out.push_str(&report.authors.iter().map(|a| escape_text(a)).collect::<Vec<_>>().join(" \\and "));
         out.push_str("}\n");
     } else {
         out.push_str("\\author{}\n");
@@ -129,7 +128,8 @@ fn render_table(out: &mut String, table: &Table) -> Result<(), LatexError> {
     out.push_str(" \\\\ \\midrule\n");
     for row in &table.rows {
         out.push_str(&row.iter().map(|v| escape_text(v)).collect::<Vec<_>>().join(" & "));
-        out.push_str(" \\\\\n");
+        out.push_str(r" \\");
+        out.push('\n');
     }
     out.push_str("\\bottomrule\\end{tabular}\\end{center}\n\n");
     Ok(())
@@ -158,7 +158,8 @@ fn render_circuit(out: &mut String, diagram: &CircuitDiagram) -> Result<(), Late
             out.push_str(" & ");
             render_cell(out, &column[wire_index]);
         }
-        out.push_str(" \\\\\n");
+        out.push_str(r" \\");
+        out.push('\n');
     }
     out.push_str("\\end{quantikz}\\end{center}\n");
     Ok(())
@@ -176,6 +177,7 @@ fn render_cell(out: &mut String, cell: &CircuitCell) {
             let _ = write!(out, "\\ctrl{{{offset}}}");
         }
         CircuitCell::Target => out.push_str("\\targ{}"),
+        CircuitCell::ControlZTarget => out.push_str("\\control"),
         CircuitCell::Measure => out.push_str("\\meter{}"),
         CircuitCell::Barrier => out.push_str("\\barrier[0em]{}"),
         CircuitCell::Swap { offset } => {
