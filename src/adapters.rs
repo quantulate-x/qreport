@@ -308,7 +308,11 @@ pub fn proof_report(result: &OptimizationResult) -> Report {
             .collect(),
     );
     let rejected = Table::new(
-        vec!["Rule".into(), "Source indices".into(), "Rejection reason".into()],
+        vec![
+            "Rule".into(),
+            "Source indices".into(),
+            "Rejection reason".into(),
+        ],
         result
             .rejected
             .iter()
