@@ -6,7 +6,13 @@ use quosep_qplanner::ExecutionPlan;
 use quosep_qshrink::ShrinkResult;
 use quosep_qsim::ExecutionOutput;
 
-use crate::{Block, CircuitCell, CircuitDiagram, Report, Section, Table};
+use crate::{Block, CircuitCell, CircuitDiagram, Report, ReportProvenance, Section, Table};
+const QCI_REVISION: &str = "58230c4e90c189a62f125ded9116c4f4eea54140";
+const QSIM_REVISION: &str = "b62c496c02452ece42db77589fecb08f0cb7e66d";
+const QPLANNER_REVISION: &str = "bf7f7b733e93c0e3eef79649d1f601b67f4c18a1";
+const QOPT_REVISION: &str = "acaf6815aaa37ec74275c29062eecded9dabf4ec";
+const QSHRINK_REVISION: &str = "d2f99b2e50171410549a46300fe2f1de269d06ca";
+
 
 /// Builds a LaTeX-ready execution report from the canonical QCI circuit,
 /// QPlanner plan, and QSim result. No component state is mutated.
@@ -40,6 +46,21 @@ pub fn execution_report(
             Section::new("Circuit").with_block(circuit_block(circuit)),
             Section::new("Execution result").with_block(Block::Table(execution_output_table(output))),
         ],
+        provenance: Some(ReportProvenance {
+            component_revisions: vec![
+                ("QCI".into(), QCI_REVISION.into()),
+                ("QSim".into(), QSIM_REVISION.into()),
+                ("QPlanner".into(), QPLANNER_REVISION.into()),
+            ],
+            random_seed: Some(seed),
+            execution_configuration: vec![
+                ("backend".into(), plan.backend.as_str().into()),
+                ("selection".into(), format!("{:?}", plan.selection)),
+                ("selection reason".into(), format!("{:?}", plan.reason)),
+                ("execution mode".into(), format!("{:?}", plan.request.mode)),
+            ],
+            ..ReportProvenance::default()
+        }),
         ..Report::default()
     }
 }
@@ -202,6 +223,14 @@ pub fn optimization_report(circuit: &Circuit, result: &OptimizationResult) -> Re
                 "This report describes proposals only. No candidate was applied and the input QCI circuit remains unchanged. Use optimization_application_report for an explicitly selected application result.".into(),
             )),
         ],
+        provenance: Some(ReportProvenance {
+            component_revisions: vec![
+                ("QCI".into(), QCI_REVISION.into()),
+                ("QOpt".into(), QOPT_REVISION.into()),
+                ("QProof catalog".into(), result.proof_catalog_revision.into()),
+            ],
+            ..ReportProvenance::default()
+        }),
         ..Report::default()
     }
 }
@@ -278,6 +307,19 @@ pub fn shrink_report(
             Section::new("Reduction summary").with_block(Block::Table(summary)),
             Section::new("Reduction trace").with_block(Block::Table(trace)),
         ],
+        provenance: Some(ReportProvenance {
+            component_revisions: vec![
+                ("QCI".into(), QCI_REVISION.into()),
+                ("QSim".into(), QSIM_REVISION.into()),
+                ("QShrink".into(), QSHRINK_REVISION.into()),
+            ],
+            random_seed: Some(seed),
+            execution_configuration: vec![
+                ("oracle".into(), oracle_description.into()),
+                ("termination".into(), format!("{:?}", result.termination_reason)),
+            ],
+            ..ReportProvenance::default()
+        }),
         ..Report::default()
     }
 }
