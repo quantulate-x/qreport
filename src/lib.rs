@@ -109,7 +109,7 @@ impl CircuitDiagram {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
-#[serde(tag = "type", rename_all = "snake_case")]
+#[serde(tag = "type", content = "content", rename_all = "snake_case")]
 pub enum CircuitCell {
     Wire,
     Gate(String),
