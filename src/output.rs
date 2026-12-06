@@ -2,7 +2,7 @@ use std::fmt::Write as _;
 
 use thiserror::Error;
 
-use crate::{Block, CircuitCell, Report, Table};
+use crate::{Block, Report, Table};
 
 #[derive(Debug, Error)]
 pub enum OutputError {
@@ -101,14 +101,13 @@ pub fn render_html(report: &Report) -> String {
                 }
                 Block::Circuit(diagram) => {
                     out.push_str("<table class=\"circuit\"><tbody>");
-                    for (wire, cells) in diagram.wires.iter().zip(0..) {
-                        let _ = cells;
+                    for (wire_index, wire) in diagram.wires.iter().enumerate() {
                         out.push_str("<tr><th>");
                         out.push_str(&escape_html(wire));
                         out.push_str("</th>");
                         for column in &diagram.columns {
                             out.push_str("<td>");
-                            out.push_str(&escape_html(&format!("{:?}", column[diagram.wires.iter().position(|w| w == wire).unwrap_or(0)])));
+                            out.push_str(&escape_html(&format!("{:?}", column[wire_index])));
                             out.push_str("</td>");
                         }
                         out.push_str("</tr>");
