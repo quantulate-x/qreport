@@ -272,6 +272,21 @@ pub fn optimization_application_report(
             "Applied {} explicitly selected, proof-gated rewrite candidate(s). The original QCI circuit was not mutated.",
             result.applied_rewrites.len()
         )),
+        provenance: Some(crate::ReportProvenance {
+            component_revisions: vec![
+                ("QCI".into(), "58230c4e90c189a62f125ded9116c4f4eea54140".into()),
+                ("QOpt".into(), "acaf6815aaa37ec74275c29062eecded9dabf4ec".into()),
+                (
+                    "QProof catalog".into(),
+                    quosep_qopt::QPROOF_CATALOG_REVISION.into(),
+                ),
+            ],
+            execution_configuration: vec![(
+                "applied candidate count".into(),
+                result.applied_rewrites.len().to_string(),
+            )],
+            ..crate::ReportProvenance::default()
+        }),
         sections: vec![
             Section::new("Applied candidates").with_block(Block::Table(rewrites)),
             Section::new("Structural comparison").with_block(Block::Table(delta)),
