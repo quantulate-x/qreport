@@ -352,6 +352,30 @@ mod tests {
     }
 
     #[test]
+    fn selected_optimization_report_records_fingerprints_and_provenance() {
+        let mut circuit = Circuit::new(1);
+        circuit
+            .operations
+            .push(Operation::Gate(GateOperation::new(Gate::X, vec![0])));
+        circuit
+            .operations
+            .push(Operation::Gate(GateOperation::new(Gate::X, vec![0])));
+        let proposals = quosep_qopt::generate_candidates(
+            &circuit,
+            &quosep_qopt::ProofCatalog::qproof_v1(),
+        )
+        .unwrap();
+        let fingerprint = proposals.candidates[0].fingerprint;
+        let selected =
+            quosep_qopt::apply_selected_candidates(&circuit, &[fingerprint]).unwrap();
+        let report = optimization_application_report(&circuit, &selected).unwrap();
+        let tex = crate::render(&report, crate::LatexConfig::default()).unwrap();
+        assert!(tex.contains("pauli.x.involution"));
+        assert!(tex.contains("Output operation provenance"));
+        assert!(tex.contains("Structural comparison"));
+    }
+
+    #[test]
     fn report_renders_structural_sections() {
         let mut c = Circuit::new(1);
         c.operations
