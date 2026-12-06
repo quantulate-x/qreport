@@ -132,7 +132,11 @@ pub fn render_html(report: &Report) -> String {
                         out.push_str("</th>");
                         for column in &diagram.columns {
                             out.push_str("<td>");
-                            out.push_str(&escape_html(&format!("{:?}", column[wire_index])));
+                            let cell = column
+                                .get(wire_index)
+                                .map(|cell| format!("{cell:?}"))
+                                .unwrap_or_else(|| "missing cell".into());
+                            out.push_str(&escape_html(&cell));
                             out.push_str("</td>");
                         }
                         out.push_str("</tr>");
@@ -211,7 +215,10 @@ pub fn render_csv(report: &Report) -> String {
                                 block_index,
                                 "circuit_cell",
                                 &format!("{wire_index}:{column_index}"),
-                                &format!("{:?}", column[wire_index]),
+                                &column
+                                    .get(wire_index)
+                                    .map(|cell| format!("{cell:?}"))
+                                    .unwrap_or_else(|| "missing cell".into()),
                             );
                         }
                     }
