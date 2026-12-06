@@ -80,6 +80,44 @@ pub fn render(report: &Report, config: LatexConfig) -> Result<String, LatexError
         out.push_str("\\end{abstract}\n");
     }
 
+    if let Some(provenance) = &report.provenance {
+        let mut rows = Vec::new();
+        if let Some(value) = &provenance.quosep_version {
+            rows.push(vec!["Quosep version".into(), value.clone()]);
+        }
+        if let Some(value) = &provenance.source_revision {
+            rows.push(vec!["Source revision".into(), value.clone()]);
+        }
+        for (component, revision) in &provenance.component_revisions {
+            rows.push(vec![format!("{component} revision"), revision.clone()]);
+        }
+        if let Some(value) = &provenance.platform {
+            rows.push(vec!["Platform".into(), value.clone()]);
+        }
+        if let Some(value) = &provenance.architecture {
+            rows.push(vec!["Architecture".into(), value.clone()]);
+        }
+        if let Some(value) = &provenance.compiler {
+            rows.push(vec!["Compiler".into(), value.clone()]);
+        }
+        if let Some(value) = &provenance.input_fingerprint {
+            rows.push(vec!["Input fingerprint".into(), value.clone()]);
+        }
+        if let Some(value) = provenance.random_seed {
+            rows.push(vec!["Random seed".into(), value.to_string()]);
+        }
+        for (key, value) in &provenance.execution_configuration {
+            rows.push(vec![format!("Configuration: {key}"), value.clone()]);
+        }
+        if !rows.is_empty() {
+            out.push_str("\\section*{Reproducibility and provenance}\n");
+            render_table(
+                &mut out,
+                &Table::new(vec!["Field".into(), "Value".into()], rows),
+            )?;
+        }
+    }
+
     for section in &report.sections {
         render_section(&mut out, section, config)?;
     }
@@ -260,6 +298,24 @@ mod tests {
         };
         let tex = render(&report, LatexConfig::default()).unwrap();
         assert!(tex.contains(r"\ket{0}"));
+    }
+
+    #[test]
+    fn provenance_metadata_is_rendered_as_a_separate_section() {
+        let report = Report {
+            provenance: Some(crate::ReportProvenance {
+                quosep_version: Some("0.1.0".into()),
+                random_seed: Some(42),
+                component_revisions: vec![("QCI".into(), "1.0".into())],
+                ..crate::ReportProvenance::default()
+            }),
+            ..Report::default()
+        };
+        let tex = render(&report, LatexConfig::default()).unwrap();
+        assert!(tex.contains("Reproducibility and provenance"));
+        assert!(tex.contains("Random seed"));
+        assert!(tex.contains("42"));
+        assert!(tex.contains("QCI revision"));
     }
 
     #[test]
