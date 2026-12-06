@@ -35,42 +35,67 @@ pub struct CircuitMetrics {
 
 /// Computes structural metrics without mutating the circuit.
 pub fn analyze_circuit(circuit: &Circuit) -> Result<CircuitMetrics, CircuitAnalysisError> {
-    circuit.validate().map_err(|e| CircuitAnalysisError::InvalidCircuit(e.to_string()))?;
+    circuit
+        .validate()
+        .map_err(|e| CircuitAnalysisError::InvalidCircuit(e.to_string()))?;
     let n = circuit.num_qubits as usize;
     let mut per_qubit_operation_counts = vec![0; n];
     let mut depths = vec![0usize; n];
     let mut last_ops = vec![None::<usize>; n];
     let mut predecessor = vec![None::<usize>; circuit.operations.len()];
     let mut gate_counts = BTreeMap::<String, usize>::new();
-    let (mut gates, mut two_qubit, mut measurements, mut resets, mut barriers) = (0, 0, 0, 0, 0);
+    let (mut gates, mut two_qubit, mut measurements, mut resets, mut barriers) =
+        (0, 0, 0, 0, 0);
 
     for (index, operation) in circuit.operations.iter().enumerate() {
         let mut touched = Vec::<u32>::new();
         let barrier = match operation {
             Operation::Gate(gate) => {
                 gates += 1;
-                if gate.targets.len() == 2 { two_qubit += 1; }
+                if gate.targets.len() == 2 {
+                    two_qubit += 1;
+                }
                 *gate_counts.entry(format!("{:?}", gate.gate)).or_default() += 1;
                 touched.extend(gate.targets.iter().copied());
                 touched.extend(gate.controls.iter().map(|c| c.qubit));
                 false
             }
-            Operation::Measure { qubit, .. } => { measurements += 1; touched.push(*qubit); false }
-            Operation::Reset { qubit, .. } => { resets += 1; touched.push(*qubit); false }
+            Operation::Measure { qubit, .. } => {
+                measurements += 1;
+                touched.push(*qubit);
+                false
+            }
+            Operation::Reset { qubit, .. } => {
+                resets += 1;
+                touched.push(*qubit);
+                false
+            }
             Operation::Barrier { qubits, .. } => {
                 barriers += 1;
-                if qubits.is_empty() { touched.extend(0..circuit.num_qubits); }
-                else { touched.extend(qubits.iter().copied()); }
+                if qubits.is_empty() {
+                    touched.extend(0..circuit.num_qubits);
+                } else {
+                    touched.extend(qubits.iter().copied());
+                }
                 true
             }
         };
         touched.sort_unstable();
         touched.dedup();
-        for q in &touched { per_qubit_operation_counts[*q as usize] += 1; }
-        if touched.is_empty() { continue; }
+        for q in &touched {
+            per_qubit_operation_counts[*q as usize] += 1;
+        }
+        if touched.is_empty() {
+            continue;
+        }
 
-        let max_depth = touched.iter().map(|q| depths[*q as usize]).max().unwrap_or(0);
-        let dependency = touched.iter()
+        let max_depth = touched
+            .iter()
+            .map(|q| depths[*q as usize])
+            .max()
+            .unwrap_or(0);
+        let dependency = touched
+            .iter()
             .filter(|q| depths[**q as usize] == max_depth)
             .filter_map(|q| last_ops[*q as usize])
             .max();
@@ -80,7 +105,9 @@ pub fn analyze_circuit(circuit: &Circuit) -> Result<CircuitMetrics, CircuitAnaly
             // does not itself consume a quantum-operation layer.
             for q in touched {
                 depths[q as usize] = max_depth;
-                if dependency.is_some() { last_ops[q as usize] = dependency; }
+                if dependency.is_some() {
+                    last_ops[q as usize] = dependency;
+                }
             }
         } else {
             predecessor[index] = dependency;
@@ -92,9 +119,12 @@ pub fn analyze_circuit(circuit: &Circuit) -> Result<CircuitMetrics, CircuitAnaly
     }
 
     let circuit_depth = depths.iter().copied().max().unwrap_or(0);
-    let end = depths.iter().enumerate()
+    let end = depths
+        .iter()
+        .enumerate()
         .filter(|(_, depth)| **depth == circuit_depth && circuit_depth > 0)
-        .filter_map(|(q, _)| last_ops[q]).max();
+        .filter_map(|(q, _)| last_ops[q])
+        .max();
     let mut critical_path_operation_indices = Vec::new();
     let mut cursor = end;
     while let Some(index) = cursor {
@@ -134,17 +164,26 @@ pub fn circuit_report(circuit: &Circuit) -> Result<Report, CircuitAnalysisError>
             vec!["Resets".into(), m.reset_count.to_string()],
             vec!["Barriers".into(), m.barrier_count.to_string()],
             vec!["Circuit depth".into(), m.circuit_depth.to_string()],
-            vec!["Critical-path operation indices".into(), format!("{:?}", m.critical_path_operation_indices)],
+            vec![
+                "Critical-path operation indices".into(),
+                format!("{:?}", m.critical_path_operation_indices),
+            ],
         ],
     );
     let gates = Table::new(
         vec!["Gate".into(), "Count".into()],
-        m.gate_counts.iter().map(|(name, count)| vec![name.clone(), count.to_string()]).collect(),
+        m.gate_counts
+            .iter()
+            .map(|(name, count)| vec![name.clone(), count.to_string()])
+            .collect(),
     );
     let qubits = Table::new(
         vec!["Qubit".into(), "Operations".into()],
-        m.per_qubit_operation_counts.iter().enumerate()
-            .map(|(q, count)| vec![format!("q_{q}"), count.to_string()]).collect(),
+        m.per_qubit_operation_counts
+            .iter()
+            .enumerate()
+            .map(|(q, count)| vec![format!("q_{q}"), count.to_string()])
+            .collect(),
     );
     Ok(Report {
         title: "Quosep circuit structure report".into(),
@@ -168,32 +207,64 @@ pub fn optimization_application_report(
     let before = analyze_circuit(original)?;
     let after = analyze_circuit(&result.circuit)?;
     let rewrites = Table::new(
-        vec!["Rule".into(), "Fingerprint".into(), "Source indices".into(), "Replacement operations".into()],
-        result.applied_rewrites.iter().map(|r| vec![
-            r.rule_id.clone(),
-            r.fingerprint.iter().map(|b| format!("{b:02x}")).collect(),
-            format!("{:?}", r.source_operation_indices),
-            r.replacement_operation_count.to_string(),
-        ]).collect(),
+        vec![
+            "Rule".into(),
+            "Fingerprint".into(),
+            "Source indices".into(),
+            "Replacement operations".into(),
+        ],
+        result
+            .applied_rewrites
+            .iter()
+            .map(|r| {
+                vec![
+                    r.rule_id.clone(),
+                    r.fingerprint.iter().map(|b| format!("{b:02x}")).collect(),
+                    format!("{:?}", r.source_operation_indices),
+                    r.replacement_operation_count.to_string(),
+                ]
+            })
+            .collect(),
     );
     let delta = Table::new(
-        vec!["Metric".into(), "Before".into(), "After".into(), "Delta".into()],
+        vec![
+            "Metric".into(),
+            "Before".into(),
+            "After".into(),
+            "Delta".into(),
+        ],
         vec![
             delta_row("Operations", before.operation_count, after.operation_count),
             delta_row("Gates", before.gate_count, after.gate_count),
-            delta_row("Two-qubit gates", before.two_qubit_gate_count, after.two_qubit_gate_count),
+            delta_row(
+                "Two-qubit gates",
+                before.two_qubit_gate_count,
+                after.two_qubit_gate_count,
+            ),
             delta_row("Circuit depth", before.circuit_depth, after.circuit_depth),
         ],
     );
     let provenance = Table::new(
-        vec!["Output index".into(), "Source indices".into(), "Rule".into(), "Fingerprint".into()],
-        result.operation_provenance.iter().map(|p| vec![
-            p.output_index.to_string(),
-            format!("{:?}", p.source_operation_indices),
-            p.rule_id.clone().unwrap_or_else(|| "unchanged".into()),
-            p.candidate_fingerprint.map(|fp| fp.iter().map(|b| format!("{b:02x}")).collect())
-                .unwrap_or_else(|| "—".into()),
-        ]).collect(),
+        vec![
+            "Output index".into(),
+            "Source indices".into(),
+            "Rule".into(),
+            "Fingerprint".into(),
+        ],
+        result
+            .operation_provenance
+            .iter()
+            .map(|p| {
+                vec![
+                    p.output_index.to_string(),
+                    format!("{:?}", p.source_operation_indices),
+                    p.rule_id.clone().unwrap_or_else(|| "unchanged".into()),
+                    p.candidate_fingerprint
+                        .map(|fp| fp.iter().map(|b| format!("{b:02x}")).collect())
+                        .unwrap_or_else(|| "—".into()),
+                ]
+            })
+            .collect(),
     );
     Ok(Report {
         title: "Quosep selected optimization report".into(),
@@ -212,7 +283,12 @@ pub fn optimization_application_report(
 }
 
 fn delta_row(label: &str, before: usize, after: usize) -> Vec<String> {
-    vec![label.into(), before.to_string(), after.to_string(), format!("{:+}", after as i128 - before as i128)]
+    vec![
+        label.into(),
+        before.to_string(),
+        after.to_string(),
+        format!("{:+}", after as i128 - before as i128),
+    ]
 }
 
 #[cfg(test)]
@@ -228,9 +304,19 @@ mod tests {
             Operation::Gate(GateOperation::new(Gate::H, vec![0])),
             Operation::Gate(GateOperation::new(Gate::X, vec![1])),
             Operation::Gate(GateOperation::new(Gate::Cz, vec![0, 2])),
-            Operation::Measure { qubit: 2, target: 0, op_id: None },
-            Operation::Reset { qubit: 1, op_id: None },
-            Operation::Barrier { qubits: vec![], op_id: None },
+            Operation::Measure {
+                qubit: 2,
+                target: 0,
+                op_id: None,
+            },
+            Operation::Reset {
+                qubit: 1,
+                op_id: None,
+            },
+            Operation::Barrier {
+                qubits: vec![],
+                op_id: None,
+            },
         ];
         let m = analyze_circuit(&c).unwrap();
         assert_eq!(m.operation_count, 6);
@@ -248,7 +334,10 @@ mod tests {
         let mut c = Circuit::new(2);
         c.operations = vec![
             Operation::Gate(GateOperation::new(Gate::H, vec![0])),
-            Operation::Barrier { qubits: vec![], op_id: None },
+            Operation::Barrier {
+                qubits: vec![],
+                op_id: None,
+            },
             Operation::Gate(GateOperation::new(Gate::X, vec![1])),
         ];
         assert_eq!(analyze_circuit(&c).unwrap().circuit_depth, 2);
@@ -257,15 +346,18 @@ mod tests {
     #[test]
     fn invalid_circuit_is_rejected() {
         let mut c = Circuit::new(1);
-        c.operations.push(Operation::Gate(GateOperation::new(Gate::X, vec![1])));
+        c.operations
+            .push(Operation::Gate(GateOperation::new(Gate::X, vec![1])));
         assert!(analyze_circuit(&c).is_err());
     }
 
     #[test]
     fn report_renders_structural_sections() {
         let mut c = Circuit::new(1);
-        c.operations.push(Operation::Gate(GateOperation::new(Gate::H, vec![0])));
-        let tex = crate::render(&circuit_report(&c).unwrap(), crate::LatexConfig::default()).unwrap();
+        c.operations
+            .push(Operation::Gate(GateOperation::new(Gate::H, vec![0])));
+        let tex =
+            crate::render(&circuit_report(&c).unwrap(), crate::LatexConfig::default()).unwrap();
         assert!(tex.contains("Circuit summary"));
         assert!(tex.contains("Gate distribution"));
         assert!(tex.contains("Per-qubit operation distribution"));
