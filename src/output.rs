@@ -37,7 +37,14 @@ pub fn render_html(report: &Report) -> String {
     out.push_str("</h1>");
     if !report.authors.is_empty() {
         out.push_str("<p>");
-        out.push_str(&report.authors.iter().map(|a| escape_html(a)).collect::<Vec<_>>().join(", "));
+        out.push_str(
+            &report
+                .authors
+                .iter()
+                .map(|a| escape_html(a))
+                .collect::<Vec<_>>()
+                .join(", "),
+        );
         out.push_str("</p>");
     }
     if let Some(date) = &report.date {
@@ -54,15 +61,33 @@ pub fn render_html(report: &Report) -> String {
     if let Some(provenance) = &report.provenance {
         out.push_str("<section><h2>Reproducibility and provenance</h2><table><tbody>");
         let mut rows = Vec::new();
-        if let Some(value) = &provenance.quosep_version { rows.push(("Quosep version".to_owned(), value.clone())); }
-        if let Some(value) = &provenance.source_revision { rows.push(("Source revision".to_owned(), value.clone())); }
-        for (name, value) in &provenance.component_revisions { rows.push((format!("{name} revision"), value.clone())); }
-        if let Some(value) = &provenance.platform { rows.push(("Platform".into(), value.clone())); }
-        if let Some(value) = &provenance.architecture { rows.push(("Architecture".into(), value.clone())); }
-        if let Some(value) = &provenance.compiler { rows.push(("Compiler".into(), value.clone())); }
-        if let Some(value) = &provenance.input_fingerprint { rows.push(("Input fingerprint".into(), value.clone())); }
-        if let Some(value) = provenance.random_seed { rows.push(("Random seed".into(), value.to_string())); }
-        for (key, value) in &provenance.execution_configuration { rows.push((format!("Configuration: {key}"), value.clone())); }
+        if let Some(value) = &provenance.quosep_version {
+            rows.push(("Quosep version".to_owned(), value.clone()));
+        }
+        if let Some(value) = &provenance.source_revision {
+            rows.push(("Source revision".to_owned(), value.clone()));
+        }
+        for (name, value) in &provenance.component_revisions {
+            rows.push((format!("{name} revision"), value.clone()));
+        }
+        if let Some(value) = &provenance.platform {
+            rows.push(("Platform".into(), value.clone()));
+        }
+        if let Some(value) = &provenance.architecture {
+            rows.push(("Architecture".into(), value.clone()));
+        }
+        if let Some(value) = &provenance.compiler {
+            rows.push(("Compiler".into(), value.clone()));
+        }
+        if let Some(value) = &provenance.input_fingerprint {
+            rows.push(("Input fingerprint".into(), value.clone()));
+        }
+        if let Some(value) = provenance.random_seed {
+            rows.push(("Random seed".into(), value.to_string()));
+        }
+        for (key, value) in &provenance.execution_configuration {
+            rows.push((format!("Configuration: {key}"), value.clone()));
+        }
         for (key, value) in rows {
             out.push_str("<tr><th>");
             out.push_str(&escape_html(&key));
@@ -129,7 +154,9 @@ pub fn render_csv(report: &Report) -> String {
     for section in &report.sections {
         for (block_index, block) in section.blocks.iter().enumerate() {
             match block {
-                Block::Paragraph(text) => csv_record(&mut out, &section.title, block_index, "paragraph", "", text),
+                Block::Paragraph(text) => {
+                    csv_record(&mut out, &section.title, block_index, "paragraph", "", text)
+                }
                 Block::BulletList(items) => {
                     for item in items {
                         csv_record(&mut out, &section.title, block_index, "bullet", "", item);
@@ -137,20 +164,55 @@ pub fn render_csv(report: &Report) -> String {
                 }
                 Block::Table(table) => {
                     for (column, value) in table.headers.iter().enumerate() {
-                        csv_record(&mut out, &section.title, block_index, "header", &column.to_string(), value);
+                        csv_record(
+                            &mut out,
+                            &section.title,
+                            block_index,
+                            "header",
+                            &column.to_string(),
+                            value,
+                        );
                     }
                     for (row, values) in table.rows.iter().enumerate() {
                         for (column, value) in values.iter().enumerate() {
-                            csv_record(&mut out, &section.title, block_index, &format!("row_{row}"), &column.to_string(), value);
+                            csv_record(
+                                &mut out,
+                                &section.title,
+                                block_index,
+                                &format!("row_{row}"),
+                                &column.to_string(),
+                                value,
+                            );
                         }
                     }
                 }
-                Block::DisplayMath(latex) => csv_record(&mut out, &section.title, block_index, "latex_source", "", &latex.0),
+                Block::DisplayMath(latex) => csv_record(
+                    &mut out,
+                    &section.title,
+                    block_index,
+                    "latex_source",
+                    "",
+                    &latex.0,
+                ),
                 Block::Circuit(diagram) => {
                     for (wire_index, wire) in diagram.wires.iter().enumerate() {
-                        csv_record(&mut out, &section.title, block_index, "wire", &wire_index.to_string(), wire);
+                        csv_record(
+                            &mut out,
+                            &section.title,
+                            block_index,
+                            "wire",
+                            &wire_index.to_string(),
+                            wire,
+                        );
                         for (column_index, column) in diagram.columns.iter().enumerate() {
-                            csv_record(&mut out, &section.title, block_index, "circuit_cell", &format!("{wire_index}:{column_index}"), &format!("{:?}", column[wire_index]));
+                            csv_record(
+                                &mut out,
+                                &section.title,
+                                block_index,
+                                "circuit_cell",
+                                &format!("{wire_index}:{column_index}"),
+                                &format!("{:?}", column[wire_index]),
+                            );
                         }
                     }
                 }
