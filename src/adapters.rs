@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 
 use quosep_qci::{Circuit, Gate, Operation};
-use quosep_qopt::OptimizationResult;
+use quosep_qopt::{OptimizationResult, ProofStatus};
 use quosep_qplanner::ExecutionPlan;
 use quosep_qshrink::ShrinkResult;
 use quosep_qsim::ExecutionOutput;
@@ -225,6 +225,120 @@ pub fn optimization_report(circuit: &Circuit, result: &OptimizationResult) -> Re
         provenance: Some(ReportProvenance {
             component_revisions: vec![
                 ("QCI".into(), QCI_REVISION.into()),
+                ("QOpt".into(), QOPT_REVISION.into()),
+                ("QProof catalog".into(), result.proof_catalog_revision.into()),
+            ],
+            ..ReportProvenance::default()
+        }),
+        ..Report::default()
+    }
+}
+
+/// Builds a proof-audit report from QOpt's proof-aware candidate results.
+///
+/// This reports the proof statuses and theorem references already present in
+/// the result. It does not execute Lean or independently verify a theorem.
+pub fn proof_report(result: &OptimizationResult) -> Report {
+    let count_status = |status| {
+        result
+            .candidates
+            .iter()
+            .filter(|candidate| {
+                candidate.local_proof_status == status
+                    && candidate.circuit_context_proof_status == ProofStatus::Verified
+            })
+            .count()
+    };
+    let summary = Table::new(
+        vec!["Proof status".into(), "Candidate count".into()],
+        vec![
+            vec![
+                "Locally verified and context verified".into(),
+                count_status(ProofStatus::Verified).to_string(),
+            ],
+            vec![
+                "Locally unverified".into(),
+                result
+                    .candidates
+                    .iter()
+                    .filter(|candidate| candidate.local_proof_status == ProofStatus::Unverified)
+                    .count()
+                    .to_string(),
+            ],
+            vec![
+                "Context unavailable".into(),
+                result
+                    .candidates
+                    .iter()
+                    .filter(|candidate| {
+                        candidate.circuit_context_proof_status == ProofStatus::Unavailable
+                    })
+                    .count()
+                    .to_string(),
+            ],
+            vec!["Rejected proposals".into(), result.rejected.len().to_string()],
+        ],
+    );
+    let evidence = Table::new(
+        vec![
+            "Rule".into(),
+            "Fingerprint".into(),
+            "Local proof".into(),
+            "Circuit-context proof".into(),
+            "Theorem reference".into(),
+            "Source indices".into(),
+        ],
+        result
+            .candidates
+            .iter()
+            .map(|candidate| {
+                vec![
+                    candidate.rule_id.stable_name().into(),
+                    candidate
+                        .fingerprint
+                        .iter()
+                        .map(|byte| format!("{byte:02x}"))
+                        .collect(),
+                    format!("{:?}", candidate.local_proof_status),
+                    format!("{:?}", candidate.circuit_context_proof_status),
+                    candidate.theorem_ref.into(),
+                    format!("{:?}", candidate.source_indices),
+                ]
+            })
+            .collect(),
+    );
+    let rejected = Table::new(
+        vec!["Rule".into(), "Source indices".into(), "Rejection reason".into()],
+        result
+            .rejected
+            .iter()
+            .map(|candidate| {
+                vec![
+                    candidate.rule_id.stable_name().into(),
+                    format!("{:?}", candidate.source_indices),
+                    format!("{:?}", candidate.reason),
+                ]
+            })
+            .collect(),
+    );
+    Report {
+        title: "Quosep formal proof audit report".into(),
+        authors: vec!["Quosep".into()],
+        abstract_text: Some(
+            "This report presents proof status metadata carried by QOpt candidates and the pinned QProof catalog. Unavailable, unverified, and rejected are distinct states; this report does not independently run the Lean kernel.".into(),
+        ),
+        sections: vec![
+            Section::new("Proof catalog")
+                .with_block(Block::Paragraph(format!(
+                    "QProof catalog revision: {}",
+                    result.proof_catalog_revision
+                )))
+                .with_block(Block::Table(summary)),
+            Section::new("Candidate proof evidence").with_block(Block::Table(evidence)),
+            Section::new("Rejected candidates").with_block(Block::Table(rejected)),
+        ],
+        provenance: Some(ReportProvenance {
+            component_revisions: vec![
                 ("QOpt".into(), QOPT_REVISION.into()),
                 ("QProof catalog".into(), result.proof_catalog_revision.into()),
             ],
