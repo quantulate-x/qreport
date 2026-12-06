@@ -334,8 +334,8 @@ mod tests {
             ..Report::default()
         };
         let json = render_json(&report).unwrap();
-        assert!(json.contains("\\"type\\": \\"gate\\""));
-        assert!(json.contains("\\"content\\": \\"H\\""));
+        assert!(json.contains("\"type\": \"gate\""));
+        assert!(json.contains("\"content\": \"H\""));
     }
 
     #[test]
