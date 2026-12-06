@@ -28,7 +28,22 @@ pub struct Report {
     pub authors: Vec<String>,
     pub date: Option<String>,
     pub abstract_text: Option<String>,
+    pub provenance: Option<ReportProvenance>,
     pub sections: Vec<Section>,
+}
+
+/// Caller-supplied environment and artifact provenance for reproducibility.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct ReportProvenance {
+    pub quosep_version: Option<String>,
+    pub source_revision: Option<String>,
+    pub component_revisions: Vec<(String, String)>,
+    pub platform: Option<String>,
+    pub architecture: Option<String>,
+    pub compiler: Option<String>,
+    pub input_fingerprint: Option<String>,
+    pub random_seed: Option<u64>,
+    pub execution_configuration: Vec<(String, String)>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
