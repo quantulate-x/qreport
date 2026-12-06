@@ -18,7 +18,7 @@ The default configuration enables:
 braket is available as an alternative to physics. They are mutually exclusive in the configuration because both define overlapping commands (including the braket command). Select one explicitly:
 
 ~~~rust
-use quantulate_x_qreport::{LatexConfig, LatexPackages, NotationPackage};
+use quosep_qreport::{LatexConfig, LatexPackages, NotationPackage};
 
 let config = LatexConfig {
     packages: LatexPackages {
@@ -43,7 +43,7 @@ The feature exposes `execution_report`, `optimization_report`, and `shrink_repor
 ## Example
 
 ~~~rust
-use quantulate_x_qreport::{
+use quosep_qreport::{
     render, Block, CircuitCell, CircuitDiagram, LatexConfig, Report, Section,
 };
 
