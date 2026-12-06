@@ -602,6 +602,24 @@ mod tests {
     }
 
     #[test]
+    fn proof_adapter_preserves_verified_and_unavailable_states() {
+        let mut circuit = Circuit::new(1);
+        circuit
+            .operations
+            .push(Operation::Gate(GateOperation::new(Gate::X, vec![0])));
+        circuit
+            .operations
+            .push(Operation::Gate(GateOperation::new(Gate::X, vec![0])));
+        let result = generate_candidates(&circuit, &ProofCatalog::qproof_v1()).unwrap();
+        let report = proof_report(&result);
+        let tex = crate::render(&report, crate::LatexConfig::default()).unwrap();
+        assert!(tex.contains("QProof catalog revision"));
+        assert!(tex.contains("pauli.x.involution"));
+        assert!(tex.contains("Verified"));
+        assert!(tex.contains("Theorem reference"));
+    }
+
+    #[test]
     fn shrink_adapter_preserves_trace_and_minimization_status() {
         let mut circuit = Circuit::new(1);
         circuit.num_clbits = 1;
