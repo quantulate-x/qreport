@@ -5,6 +5,9 @@
 //! with latexmk, xelatex, or another explicitly selected toolchain.
 
 mod render;
+mod output;
+
+pub use output::{OutputError, render_csv, render_html, render_json};
 
 pub use render::{LatexError, render};
 
@@ -22,7 +25,7 @@ mod adapters;
 pub use adapters::{execution_report, optimization_report, shrink_report};
 
 /// A report ready for LaTeX rendering.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize)]
 pub struct Report {
     pub title: String,
     pub authors: Vec<String>,
@@ -33,7 +36,7 @@ pub struct Report {
 }
 
 /// Caller-supplied environment and artifact provenance for reproducibility.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize)]
 pub struct ReportProvenance {
     pub quosep_version: Option<String>,
     pub source_revision: Option<String>,
@@ -46,7 +49,7 @@ pub struct ReportProvenance {
     pub execution_configuration: Vec<(String, String)>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 pub struct Section {
     pub title: String,
     pub blocks: Vec<Block>,
@@ -66,7 +69,8 @@ impl Section {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(tag = "type", content = "content", rename_all = "snake_case")]
 pub enum Block {
     Paragraph(String),
     BulletList(Vec<String>),
@@ -76,10 +80,10 @@ pub enum Block {
 }
 
 /// Explicit marker for caller-authored LaTeX. Only use trusted source.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 pub struct TrustedLatex(pub String);
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 pub struct Table {
     pub headers: Vec<String>,
     pub rows: Vec<Vec<String>>,
@@ -92,7 +96,7 @@ impl Table {
 }
 
 /// A quantikz diagram represented as a rectangular grid.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 pub struct CircuitDiagram {
     pub wires: Vec<String>,
     pub columns: Vec<Vec<CircuitCell>>,
@@ -104,7 +108,8 @@ impl CircuitDiagram {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
 pub enum CircuitCell {
     Wire,
     Gate(String),
