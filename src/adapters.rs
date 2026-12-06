@@ -276,7 +276,10 @@ pub fn proof_report(result: &OptimizationResult) -> Report {
                     .count()
                     .to_string(),
             ],
-            vec!["Rejected proposals".into(), result.rejected.len().to_string()],
+            vec![
+                "Rejected proposals".into(),
+                result.rejected.len().to_string(),
+            ],
         ],
     );
     let evidence = Table::new(
