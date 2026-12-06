@@ -44,8 +44,7 @@ pub fn analyze_circuit(circuit: &Circuit) -> Result<CircuitMetrics, CircuitAnaly
     let mut last_ops = vec![None::<usize>; n];
     let mut predecessor = vec![None::<usize>; circuit.operations.len()];
     let mut gate_counts = BTreeMap::<String, usize>::new();
-    let (mut gates, mut two_qubit, mut measurements, mut resets, mut barriers) =
-        (0, 0, 0, 0, 0);
+    let (mut gates, mut two_qubit, mut measurements, mut resets, mut barriers) = (0, 0, 0, 0, 0);
 
     for (index, operation) in circuit.operations.iter().enumerate() {
         let mut touched = Vec::<u32>::new();
@@ -360,14 +359,11 @@ mod tests {
         circuit
             .operations
             .push(Operation::Gate(GateOperation::new(Gate::X, vec![0])));
-        let proposals = quosep_qopt::generate_candidates(
-            &circuit,
-            &quosep_qopt::ProofCatalog::qproof_v1(),
-        )
-        .unwrap();
+        let proposals =
+            quosep_qopt::generate_candidates(&circuit, &quosep_qopt::ProofCatalog::qproof_v1())
+                .unwrap();
         let fingerprint = proposals.candidates[0].fingerprint;
-        let selected =
-            quosep_qopt::apply_selected_candidates(&circuit, &[fingerprint]).unwrap();
+        let selected = quosep_qopt::apply_selected_candidates(&circuit, &[fingerprint]).unwrap();
         let report = optimization_application_report(&circuit, &selected).unwrap();
         let tex = crate::render(&report, crate::LatexConfig::default()).unwrap();
         assert!(tex.contains("pauli.x.involution"));
