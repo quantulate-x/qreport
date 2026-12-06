@@ -47,32 +47,32 @@ pub fn execution_report(
 fn execution_output_table(output: &ExecutionOutput) -> Table {
     let mut rows = match output {
         ExecutionOutput::StateVector(state) => {
-            let norm_squared = state.iter().map(|amplitude| amplitude.norm_sqr()).sum::<f64>();
+            let norm_squared = state\n                .iter()\n                .map(|amplitude| amplitude.norm_sqr())\n                .sum::<f64>();
             vec![
                 vec!["Representation".into(), "StateVector".into()],
                 vec!["Amplitude count".into(), state.len().to_string()],
                 vec![
                     "Non-zero amplitudes".into(),
-                    state.iter().filter(|amplitude| amplitude.norm_sqr() > 0.0).count().to_string(),
+                    state\n                        .iter()\n                        .filter(|amplitude| amplitude.norm_sqr() > 0.0)\n                        .count()\n                        .to_string(),
                 ],
                 vec!["State norm squared".into(), format!("{norm_squared:.12}")],
             ]
         }
         ExecutionOutput::Trajectory(result) => {
-            let norm_squared = result.state.iter().map(|amplitude| amplitude.norm_sqr()).sum::<f64>();
+            let norm_squared = result\n                .state\n                .iter()\n                .map(|amplitude| amplitude.norm_sqr())\n                .sum::<f64>();
             vec![
                 vec!["Representation".into(), "Trajectory".into()],
                 vec!["State dimension".into(), result.state.len().to_string()],
-                vec!["Classical register (c[0] first)".into(), format_bits(&result.classical_bits)],
+                vec![\n                    "Classical register (c[0] first)".into(),\n                    format_bits(&result.classical_bits),\n                ],
                 vec!["Measurements".into(), result.measurements.len().to_string()],
                 vec!["State norm squared".into(), format!("{norm_squared:.12}")],
             ]
         }
         ExecutionOutput::Stabilizer(result) => vec![
             vec!["Representation".into(), "Stabilizer".into()],
-            vec!["Classical register (c[0] first)".into(), format_bits(&result.classical_bits)],
+            vec![\n                "Classical register (c[0] first)".into(),\n                format_bits(&result.classical_bits),\n            ],
             vec!["Measurements".into(), result.measurements.len().to_string()],
-            vec!["Diagnostic stabilizer generators".into(), result.stabilizer_generators.len().to_string()],
+            vec![\n                "Diagnostic stabilizer generators".into(),\n                result.stabilizer_generators.len().to_string(),\n            ],
         ],
         ExecutionOutput::ShotResults(results) => {
             let mut counts = BTreeMap::<Vec<bool>, usize>::new();
@@ -82,12 +82,12 @@ fn execution_output_table(output: &ExecutionOutput) -> Table {
             let mut rows = vec![
                 vec!["Representation".into(), "ShotResults (detailed)".into()],
                 vec!["Shots".into(), results.len().to_string()],
-                vec!["Distinct observed outcomes".into(), counts.len().to_string()],
+                vec![\n                    "Distinct observed outcomes".into(),\n                    counts.len().to_string(),\n                ],
             ];
             for (bits, count) in counts {
                 rows.push(vec![
                     format!("Outcome c[0] first = {}", format_bits(&bits)),
-                    format!("{count} ({:.6})", count as f64 / results.len().max(1) as f64),
+                    format!(\n                        "{count} ({:.6})",\n                        count as f64 / results.len().max(1) as f64\n                    ),
                 ]);
             }
             rows
@@ -96,12 +96,12 @@ fn execution_output_table(output: &ExecutionOutput) -> Table {
             let mut rows = vec![
                 vec!["Representation".into(), "ShotCounts (aggregated)".into()],
                 vec!["Shots".into(), counts.shots.to_string()],
-                vec!["Distinct observed outcomes".into(), counts.counts.len().to_string()],
+                vec![\n                    "Distinct observed outcomes".into(),\n                    counts.counts.len().to_string(),\n                ],
             ];
             for (bits, count) in &counts.counts {
                 rows.push(vec![
                     format!("Outcome c[0] first = {}", format_bits(bits)),
-                    format!("{count} ({:.6})", *count as f64 / counts.shots.max(1) as f64),
+                    format!(\n                        "{count} ({:.6})",\n                        *count as f64 / counts.shots.max(1) as f64\n                    ),
                 ]);
             }
             rows
@@ -115,7 +115,7 @@ fn format_bits(bits: &[bool]) -> String {
     if bits.is_empty() {
         return "(empty register)".into();
     }
-    bits.iter().map(|bit| if *bit { '1' } else { '0' }).collect()
+    bits.iter()\n        .map(|bit| if *bit { '1' } else { '0' })\n        .collect()
 }
 
 /// Builds a report of QOpt's proof-aware rewrite proposals and their pinned
