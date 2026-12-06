@@ -49,7 +49,7 @@ pub fn analyze_circuit(circuit: &Circuit) -> Result<CircuitMetrics, CircuitAnaly
         let barrier = match operation {
             Operation::Gate(gate) => {
                 gates += 1;
-                two_qubit += usize::from(gate.targets.len() == 2);
+                if gate.targets.len() == 2 { two_qubit += 1; }
                 *gate_counts.entry(format!("{:?}", gate.gate)).or_default() += 1;
                 touched.extend(gate.targets.iter().copied());
                 touched.extend(gate.controls.iter().map(|c| c.qubit));
