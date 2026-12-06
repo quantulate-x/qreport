@@ -40,6 +40,24 @@ quosep-qreport = { git = "https://github.com/quosep/qreport", rev = "78a95434b39
 
 The feature exposes `execution_report`, `optimization_report`, and `shrink_report`. It preserves backend/plan metadata, proof rule and theorem references, shrink completion status and oracle trace. QCI negative controls render as open quantikz controls. These are in-process Rust adapters, not yet a versioned serialized artifact schema. QCUDA, Benchmarks, and QOrchestrator adapters remain future work.
 
+### Circuit structure and selected optimization reports
+
+With `platform-adapters`, QReport also exposes read-only structural analysis and a report for explicitly applied QOpt candidates:
+
+~~~rust
+use quosep_qreport::{analyze_circuit, circuit_report, optimization_application_report};
+
+// Structural metrics include gate distribution, ASAP circuit depth,
+// per-qubit operation counts, and one deterministic critical path.
+let metrics = analyze_circuit(&circuit)?;
+let report = circuit_report(&circuit)?;
+
+// After QOpt::apply_selected_candidates:
+let report = optimization_application_report(&original, &selected_result)?;
+~~~
+
+The circuit-depth metric schedules each operation after the previous operations on all of its quantum operands and controls. Barriers synchronize the selected wires without adding a gate layer. The selected-optimization report records the applied fingerprints, source indices, before/after structural deltas, and output-operation provenance. It does not re-run optimization or proof checking.
+
 ## Example
 
 ~~~rust
