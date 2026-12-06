@@ -13,7 +13,6 @@ const QPLANNER_REVISION: &str = "bf7f7b733e93c0e3eef79649d1f601b67f4c18a1";
 const QOPT_REVISION: &str = "acaf6815aaa37ec74275c29062eecded9dabf4ec";
 const QSHRINK_REVISION: &str = "d2f99b2e50171410549a46300fe2f1de269d06ca";
 
-
 /// Builds a LaTeX-ready execution report from the canonical QCI circuit,
 /// QPlanner plan, and QSim result. No component state is mutated.
 pub fn execution_report(
