@@ -322,6 +322,23 @@ mod tests {
     }
 
     #[test]
+    fn json_serializes_tagged_circuit_cells() {
+        let report = Report {
+            sections: vec![Section {
+                title: "Circuit".into(),
+                blocks: vec![Block::Circuit(crate::CircuitDiagram::new(
+                    vec!["q_0".into()],
+                    vec![vec![crate::CircuitCell::Gate("H".into())]],
+                ))],
+            }],
+            ..Report::default()
+        };
+        let json = render_json(&report).unwrap();
+        assert!(json.contains("\\"type\\": \\"gate\\""));
+        assert!(json.contains("\\"content\\": \\"H\\""));
+    }
+
+    #[test]
     fn html_escapes_user_text_and_trusted_latex_source() {
         let html = render_html(&sample_report());
         assert!(html.contains("A &lt; B"));
