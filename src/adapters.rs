@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use quosep_qci::{Circuit, Gate, Operation};
 use quosep_qopt::OptimizationResult;
 use quosep_qplanner::ExecutionPlan;
@@ -36,10 +38,84 @@ pub fn execution_report(
         sections: vec![
             Section::new("Execution metadata").with_block(Block::Table(metadata)),
             Section::new("Circuit").with_block(circuit_block(circuit)),
-            Section::new("Execution result").with_block(Block::Paragraph(format!("{output:#?}"))),
+            Section::new("Execution result").with_block(Block::Table(execution_output_table(output))),
         ],
         ..Report::default()
     }
+}
+
+fn execution_output_table(output: &ExecutionOutput) -> Table {
+    let mut rows = match output {
+        ExecutionOutput::StateVector(state) => {
+            let norm_squared = state.iter().map(|amplitude| amplitude.norm_sqr()).sum::<f64>();
+            vec![
+                vec!["Representation".into(), "StateVector".into()],
+                vec!["Amplitude count".into(), state.len().to_string()],
+                vec![
+                    "Non-zero amplitudes".into(),
+                    state.iter().filter(|amplitude| amplitude.norm_sqr() > 0.0).count().to_string(),
+                ],
+                vec!["State norm squared".into(), format!("{norm_squared:.12}")],
+            ]
+        }
+        ExecutionOutput::Trajectory(result) => {
+            let norm_squared = result.state.iter().map(|amplitude| amplitude.norm_sqr()).sum::<f64>();
+            vec![
+                vec!["Representation".into(), "Trajectory".into()],
+                vec!["State dimension".into(), result.state.len().to_string()],
+                vec!["Classical register (c[0] first)".into(), format_bits(&result.classical_bits)],
+                vec!["Measurements".into(), result.measurements.len().to_string()],
+                vec!["State norm squared".into(), format!("{norm_squared:.12}")],
+            ]
+        }
+        ExecutionOutput::Stabilizer(result) => vec![
+            vec!["Representation".into(), "Stabilizer".into()],
+            vec!["Classical register (c[0] first)".into(), format_bits(&result.classical_bits)],
+            vec!["Measurements".into(), result.measurements.len().to_string()],
+            vec!["Diagnostic stabilizer generators".into(), result.stabilizer_generators.len().to_string()],
+        ],
+        ExecutionOutput::ShotResults(results) => {
+            let mut counts = BTreeMap::<Vec<bool>, usize>::new();
+            for result in results {
+                *counts.entry(result.classical_bits.clone()).or_default() += 1;
+            }
+            let mut rows = vec![
+                vec!["Representation".into(), "ShotResults (detailed)".into()],
+                vec!["Shots".into(), results.len().to_string()],
+                vec!["Distinct observed outcomes".into(), counts.len().to_string()],
+            ];
+            for (bits, count) in counts {
+                rows.push(vec![
+                    format!("Outcome c[0] first = {}", format_bits(&bits)),
+                    format!("{count} ({:.6})", count as f64 / results.len().max(1) as f64),
+                ]);
+            }
+            rows
+        }
+        ExecutionOutput::ShotCounts(counts) => {
+            let mut rows = vec![
+                vec!["Representation".into(), "ShotCounts (aggregated)".into()],
+                vec!["Shots".into(), counts.shots.to_string()],
+                vec!["Distinct observed outcomes".into(), counts.counts.len().to_string()],
+            ];
+            for (bits, count) in &counts.counts {
+                rows.push(vec![
+                    format!("Outcome c[0] first = {}", format_bits(bits)),
+                    format!("{count} ({:.6})", *count as f64 / counts.shots.max(1) as f64),
+                ]);
+            }
+            rows
+        }
+    };
+    rows.shrink_to_fit();
+    Table::new(vec!["Field".into(), "Value".into()], rows)
+}
+
+fn format_bits(bits: &[bool]) -> String {
+    if bits.is_empty() {
+        return "(empty register)".into();
+    }
+    bits.iter().map(|bit| if *bit { '1' } else { '0' }).collect()
 }
 
 /// Builds a report of QOpt's proof-aware rewrite proposals and their pinned
