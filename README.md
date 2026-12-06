@@ -58,6 +58,8 @@ let report = optimization_application_report(&original, &selected_result)?;
 
 The circuit-depth metric schedules each operation after the previous operations on all of its quantum operands and controls. Barriers synchronize the selected wires without adding a gate layer. The selected-optimization report records the applied fingerprints, source indices, before/after structural deltas, and output-operation provenance. It does not re-run optimization or proof checking.
 
+The `proof_report` adapter creates a separate QProof audit view from QOpt's existing candidate result, including theorem references, catalog revision, local/context proof states, and rejected candidates. It does not launch Lean or independently verify the proof.
+
 ## Example
 
 ~~~rust
