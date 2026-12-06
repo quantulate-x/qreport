@@ -188,6 +188,13 @@ pub fn circuit_report(circuit: &Circuit) -> Result<Report, CircuitAnalysisError>
         title: "Quosep circuit structure report".into(),
         authors: vec!["Quosep".into()],
         abstract_text: Some("Structural metrics are computed from the validated canonical QCI circuit. Circuit depth uses an ASAP dependency schedule over quantum operands and controls; barriers synchronize their operands without adding a gate layer.".into()),
+        provenance: Some(crate::ReportProvenance {
+            component_revisions: vec![(
+                "QCI".into(),
+                "58230c4e90c189a62f125ded9116c4f4eea54140".into(),
+            )],
+            ..crate::ReportProvenance::default()
+        }),
         sections: vec![
             Section::new("Circuit summary").with_block(Block::Table(summary)),
             Section::new("Gate distribution").with_block(Block::Table(gates)),
