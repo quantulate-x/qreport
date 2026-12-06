@@ -4,8 +4,8 @@
 //! It does not invoke a TeX engine; callers compile the generated source
 //! with latexmk, xelatex, or another explicitly selected toolchain.
 
-mod render;
 mod output;
+mod render;
 
 pub use output::{OutputError, render_csv, render_html, render_json};
 
