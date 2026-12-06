@@ -9,6 +9,14 @@ mod render;
 pub use render::{LatexError, render};
 
 #[cfg(feature = "platform-adapters")]
+mod circuit;
+#[cfg(feature = "platform-adapters")]
+pub use circuit::{
+    CircuitAnalysisError, CircuitMetrics, analyze_circuit, circuit_report,
+    optimization_application_report,
+};
+
+#[cfg(feature = "platform-adapters")]
 mod adapters;
 #[cfg(feature = "platform-adapters")]
 pub use adapters::{execution_report, optimization_report, shrink_report};
