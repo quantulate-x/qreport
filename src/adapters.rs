@@ -42,8 +42,8 @@ pub fn execution_report(
     }
 }
 
-/// Builds a report of QOpt's proposal-only candidates and their pinned
-/// QProof theorem metadata. It never applies a rewrite.
+/// Builds a report of QOpt's proof-aware rewrite proposals and their pinned
+/// QProof theorem metadata. Proposal generation never applies a rewrite.
 pub fn optimization_report(circuit: &Circuit, result: &OptimizationResult) -> Report {
     let rows = result
         .candidates
@@ -89,7 +89,7 @@ pub fn optimization_report(circuit: &Circuit, result: &OptimizationResult) -> Re
             Section::new("Input circuit").with_block(circuit_block(circuit)),
             Section::new("Rewrite proposals").with_block(Block::Table(candidates)),
             Section::new("Application status").with_block(Block::Paragraph(
-                "QOpt v1 is proposal-only. No candidate was applied and the input QCI circuit remains unchanged.".into(),
+                "This report describes proposals only. No candidate was applied and the input QCI circuit remains unchanged. Use optimization_application_report for an explicitly selected application result.".into(),
             )),
         ],
         ..Report::default()
