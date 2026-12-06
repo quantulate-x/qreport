@@ -22,7 +22,7 @@ pub use circuit::{
 #[cfg(feature = "platform-adapters")]
 mod adapters;
 #[cfg(feature = "platform-adapters")]
-pub use adapters::{execution_report, optimization_report, shrink_report};
+pub use adapters::{execution_report, optimization_report, proof_report, shrink_report};
 
 /// A report ready for LaTeX rendering.
 #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize)]
