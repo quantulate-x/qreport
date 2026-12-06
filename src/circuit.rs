@@ -274,8 +274,14 @@ pub fn optimization_application_report(
         )),
         provenance: Some(crate::ReportProvenance {
             component_revisions: vec![
-                ("QCI".into(), "58230c4e90c189a62f125ded9116c4f4eea54140".into()),
-                ("QOpt".into(), "acaf6815aaa37ec74275c29062eecded9dabf4ec".into()),
+                (
+                    "QCI".into(),
+                    "58230c4e90c189a62f125ded9116c4f4eea54140".into(),
+                ),
+                (
+                    "QOpt".into(),
+                    "acaf6815aaa37ec74275c29062eecded9dabf4ec".into(),
+                ),
                 (
                     "QProof catalog".into(),
                     quosep_qopt::QPROOF_CATALOG_REVISION.into(),
