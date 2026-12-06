@@ -103,6 +103,17 @@ latexmk -pdf -interaction=nonstopmode -halt-on-error report.tex
 
 QReport does not enable shell escape or execute external commands. The caller controls the TeX engine, package installation, and compilation environment.
 
+## Output formats and provenance
+
+The structured report can be emitted in four forms:
+
+- `render`: LaTeX source for research-oriented documents and quantikz diagrams.
+- `render_json`: pretty JSON with the explicit `quosep.qreport` schema identifier and schema version 1.
+- `render_html`: standalone HTML with escaped text, no scripts or remote assets. Trusted LaTeX is shown as source.
+- `render_csv`: normalized long-form CSV records for tables, paragraphs, lists, and circuit cells.
+
+`ReportProvenance` carries optional Quosep/source revisions, component revisions, platform/compiler details, input fingerprints, random seeds, and execution configuration. Platform adapters populate the exact dependency revisions and seeds they know; host environment details and input fingerprints remain caller-supplied rather than guessed.
+
 ## Trust and escaping
 
 Ordinary report text is escaped for LaTeX. TrustedLatex is an explicit escape hatch for equations or other authored LaTeX fragments; treat it as trusted source because TeX documents can contain executable commands depending on the engine and configuration.
